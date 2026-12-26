@@ -8,15 +8,13 @@ import json
 import ssl
 import sys
 
+from hub_config import CheckError, load_settings
+
 SCOPE = "season=2024-25&game_type=regular_season&limit=2&offset=0"
 FIELDS = {
     "games": {"home_team_id", "away_team_id", "home_score", "away_score"},
     "team-features": {"canonical_game_id", "team_id", "last5_games", "last10_games"},
 }
-
-
-class CheckError(Exception):
-    pass
 
 
 def fetch(path, key, context):
@@ -61,10 +59,13 @@ def main():
     parser.add_argument("--ca", help="Hub CA certificate in PEM format")
     args = parser.parse_args()
     try:
-        context = ssl.create_default_context(cafile=args.ca)
-        if not sys.stdin.isatty():
-            raise CheckError("Run in an interactive terminal")
-        key = getpass("Hub API key: ").strip()
+        settings = load_settings(args.ca)
+        context = ssl.create_default_context(cafile=settings.ca)
+        key = settings.key
+        if not key:
+            if not sys.stdin.isatty():
+                raise CheckError("Set NBA_HUB_API_KEY or use an interactive terminal")
+            key = getpass("Hub API key: ").strip()
         if not key or not key.isascii() or not key.isprintable():
             raise CheckError("Invalid key format")
         check(lambda path: fetch(path, key, context))
