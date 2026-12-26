@@ -46,10 +46,19 @@ class SettingsTests(unittest.TestCase):
 
     def test_no_prompt(self):
         self.file.write_text("NBA_HUB_API_KEY=fake")
-        with (patch("sys.argv", ["check_hub.py"]),
-              patch("check_hub.load_settings", return_value=load_settings(root=self.root)),
-              patch("check_hub.getpass") as prompt, patch("check_hub.check") as check,
-              patch("builtins.print")):
+        with (
+            patch("sys.argv", ["check_hub.py"]),
+            patch(
+                "check_hub.load_settings",
+                return_value=load_settings(root=self.root),
+            ),
+            patch("check_hub.ssl.create_default_context") as tls,
+            patch("check_hub.getpass") as prompt,
+            patch("check_hub.check") as check,
+            patch("builtins.print"),
+        ):
             check_hub.main()
+
+            tls.assert_called_once_with(cafile=None)
             prompt.assert_not_called()
             check.assert_called_once()
