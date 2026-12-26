@@ -1,0 +1,10 @@
+
+# Exclude credentials and local development files
+.secrets
+.secrets.*
+.env
+.env.*
+*.pem
+*.key
+.venv
+.git
