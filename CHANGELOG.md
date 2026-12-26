@@ -7,6 +7,22 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 ## [Unreleased]
 
 ### Added
+- Game-level predictive feature engineering with 131 candidate predictors.
+- Predictive exploratory analysis notebook.
+- Historical distribution drift analysis notebook.
+- Era-relative scoring and matchup features.
+- Feature missingness and redundancy analysis.
+- Synthetic temporal leakage regression tests.
+
+### Fixed
+- Handle undefined correlations for constant and missing features.
+
+### Validation
+- Constructed 22,808 game-level observations across 19 seasons.
+- Successfully executed all three feature research notebooks.
+- Preserved the locked 2025–26 historical test season.
+
+### Added
 - Reusable authenticated NBA Data Hub research client.
 - Versioned local Parquet snapshots with provenance and integrity validation.
 - Historical regular-season acquisition covering 2006–07 through 2024–25.
