@@ -25,9 +25,9 @@ def pipeline(target):
     ])
 
 
-def reference(root, data, target, *, forest=False):
+def reference(root, data, target, *, forest=False, extra_trees=False):
     x, y, fingerprint, extra, _ = data
-    prefix = "rf" if forest else "cold"
+    prefix = "et" if extra_trees else "rf" if forest else "cold"
     name = f"{prefix}-{target.replace('_', '-')}-prior-v1"
     window = cold.PLAN[target][0]
     if not (root / lab.MASTER).is_file():
@@ -36,14 +36,16 @@ def reference(root, data, target, *, forest=False):
                   if r["name"] == name and r["target"] == target
                   and r["dataset"] == fingerprint and r["window"] == window]
     if not candidates:
-        raise ValueError(f"Run Notebook {14 if forest else 13} first for {name}")
+        raise ValueError(f"Run Notebook {15 if extra_trees else 14 if forest else 13} first for {name}")
     key = max(candidates, key=lambda r: r["created"])["run_id"]
     folder = root / "artifacts/runs" / key
     row = lab.read(folder / "run.json")
     expected = dict(target=target, name=name, dataset=fingerprint, versions=lab.versions(),
                     window=window, protocol=cold.PROTOCOL, variant="prior",
                     model_columns=list(cold.design(x, extra, target, "prior")))
-    if forest:
+    if extra_trees:
+        expected.update(family="extra-trees", stage="base")
+    elif forest:
         expected.update(family="random-forest", stage="base")
     if any(row[k] != v for k, v in expected.items()):
         raise ValueError("Reference configuration mismatch")
@@ -61,14 +63,15 @@ def reference(root, data, target, *, forest=False):
 
 def persist(root, model, oof, summary):
     """A new model family is a base run. Record the comparison ID separately."""
-    prefix = {"random-forest": "rf", "extra-trees": "et"}[summary["family"]]
+    prefix = {"random-forest": "rf", "extra-trees": "et", "hist-gradient": "hgb"}[summary["family"]]
     name = f"{prefix}-{model.target.replace('_', '-')}-prior-v1"
     for path in (root / "artifacts/runs").glob("*/run.json"):
         row = lab.read(path)
         if (row["name"] == name and row["versions"] == lab.versions()
                 and row["dataset"] == summary["dataset"]
                 and row.get("reference_id") == summary["reference_id"]
-                and row.get("forest_id") == summary.get("forest_id")):
+                and row.get("forest_id") == summary.get("forest_id")
+                and row.get("extra_id") == summary.get("extra_id")):
             if row["estimator"] != repr(model) or any(row[k] != v for k, v in summary.items()):
                 raise ValueError("Forest changed. Version the experiment separately.")
             key = row["run_id"]
