@@ -1,97 +1,76 @@
 # Changelog
 
-All notable changes to NBA Prediction Lab will be documented in this file.
+## Unreleased
 
-The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
-
-## [Unreleased]
-
-### Added
-- Game-level predictive feature engineering with 131 candidate predictors.
-- Predictive exploratory analysis notebook.
-- Historical distribution drift analysis notebook.
-- Era-relative scoring and matchup features.
-- Feature missingness and redundancy analysis.
-- Synthetic temporal leakage regression tests.
-
-### Fixed
-- Handle undefined correlations for constant and missing features.
-
-### Validation
-- Constructed 22,808 game-level observations across 19 seasons.
-- Successfully executed all three feature research notebooks.
-- Preserved the locked 2025–26 historical test season.
-
-### Added
-- Reusable authenticated NBA Data Hub research client.
-- Versioned local Parquet snapshots with provenance and integrity validation.
-- Historical regular-season acquisition covering 2006–07 through 2024–25.
-- Data quality notebook covering season completeness, game integrity, team pairing, and missing feature values.
-- Research dependencies for Jupyter and exploratory data analysis.
-- Unit tests for snapshot caching, partition validation, team pairing, and historical evaluation boundaries.
-
-### Fixed
-- Isolated SSL context initialization in the configuration unit test to prevent Windows environment dependencies from affecting test execution.
-
-### Validation
-- Validated 19 historical regular seasons containing 22,808 games and 45,616 team feature records.
-- Confirmed zero reported structural integrity violations and no missing development snapshots.
-- Preserved 2025–26 as the locked historical test season.
-
-### Known Limitations
-- Current-season operational data is not yet available through the queried Data Hub endpoint.
-- Full-season upcoming game schedules require a Data Hub enhancement.
-- Historical venue and scheduled-start metadata are incomplete.
-- Rolling-window features contain expected early-season missing values.
-- Historical playoff acquisition remains outside the initial research scope.
-- Point-in-time feature correctness requires further validation.
-
-## [0.1.0] - 2026-12-26
+**Planned for v0.2.0 — Validated Historical Modeling Dataset**
 
 ### Added
 
-- Python 3.12 project foundation with uv dependency management.
-- Reproducible dependency lockfile.
-- Authenticated, read-only NBA Data Hub integration.
-- HTTPS certificate verification and API key authentication.
-- Dataset registry and sample schema validation.
-- Historical game and team feature retrieval.
-- Centralized configuration and automatic `.secrets` loading.
-- Environment variable and command-line configuration overrides.
-- Interactive authentication fallback.
-- Windows certificate path support.
-- Public configuration template without credentials.
-- Git and Docker exclusion rules for credentials and private data.
-- Credential redaction.
-- Automated unit tests and live integration validation.
-- Lightweight GitHub Actions continuous integration.
-- Local-first training and portable inference architecture decision record.
+- Added resumable, read-only downloads of regular-season games and team features
+  from NBA Data Hub. Local Parquet snapshots include source manifests and SHA-256
+  checksums.
+- Added six notebooks covering data quality, predictive analysis, historical
+  drift, feature engineering, dataset validation and independent feature replay.
+- Built the `matchup-v1` dataset with 131 predictors per game. Features include
+  home and away statistics, team differences, 5-, 10- and 20-game rolling
+  averages, opponent-adjusted margins, rest, player continuity and scoring
+  relative to the league average on earlier dates.
+- Exported predictors and labels separately with a manifest recording feature
+  order, source revisions, file checksums and validation splits.
+- Added four expanding-window validation folds from 2021–22 through 2024–25.
+  Each fold validates on 1,230 games using only earlier seasons for training.
+- Restricted development data to 2006–07 through 2024–25. Reserved 2025–26
+  for final testing and kept the 2026–27 availability probe separate.
+- Added an offline audit that reconstructs features from game results, team
+  box scores and player logs. The report includes a feature dictionary,
+  missing-value counts and discrepancies by season.
+- Added tests that change later scores and player minutes to check whether
+  earlier features remain unchanged.
 
 ### Fixed
 
-- GitHub Actions checkout compatibility with SHA-256 Git repositories.
-
-### Security
-
-- Read-only access to NBA Data Hub.
-- Separation of application and database credentials.
-- Local-only HTTPS enforcement.
-- Protection of private datasets, credentials, and generated model artifacts.
-- Read-only GitHub Actions permissions.
+- Corrected the timing audit to validate available game counts separately
+  from rolling statistics that require a complete window.
+- Updated the replay to detect players listed in multiple games on the same
+  date. It now preserves missing values for affected player continuity
+  features, resolving the 2007–08 discrepancies.
+- Isolated the non-interactive configuration test from local SSL setup.
 
 ### Validation
 
-- Eleven automated unit tests passed locally.
-- Live Docker gateway connectivity verified.
-- HTTPS certificate verification and API authentication verified.
-- Historical game and team feature retrieval verified.
+- Checked 22,808 regular-season games across 19 development seasons.
+- The independent replay returned `REPLAY_MATCH` with zero Hub feature
+  mismatches, zero predictor mismatches and zero unexpected missing values
+  under the documented rounding tolerances.
+- Verified that predictor and label indices align and that the locked
+  2025–26 season is absent from the development dataset.
 
-### Known Limitations
+### Known limitations
 
-- Full historical coverage and current-season availability require validation.
-- No predictive models have been trained.
-- Cloud deployment architecture remains intentionally undecided.
-- The 2025–26 season remains reserved for locked historical evaluation.
+- The replay verifies historical calculations. It cannot establish when
+  source values or later corrections became available.
+- The Hub marked 119 games as neutral and left 22,689 venue flags unknown.
+  No game was explicitly marked non-neutral. Exclude `neutral_site` from
+  baseline models until venue classifications are verified.
+- Early-season rolling statistics remain missing until enough history is
+  available. Fit imputation separately within each training fold.
+- The 2026–27 availability probe does not establish full schedule coverage
+  or the availability of future fixtures.
 
-[Unreleased]: https://github.com/jeffhb60/nba-prediction-lab/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/jeffhb60/nba-prediction-lab/releases/tag/v0.1.0
+## 0.1.0 — 2026-12-26
+
+### Added
+
+- Python 3.12 project with uv lockfile, unit tests and GitHub Actions CI.
+- Authenticated read-only Hub preflight with HTTPS verification, local settings,
+  environment overrides and interactive key fallback.
+- Credential exclusions, configuration template and local-first architecture decision.
+
+### Fixed
+
+- Updated CI checkout for SHA-256 repositories.
+
+### Validation
+
+- Eleven local tests passed. The Docker preflight retrieved two games and two
+  team feature rows for 2024–25. Full historical coverage remains to be assessed.

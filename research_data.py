@@ -37,7 +37,17 @@ class Hub:
         self.schemas = {d["name"]: d["fields"] for d in registry["datasets"]}
 
     def export(self, table, season):
-        path = endpoint(table, season)
+        return self._download(endpoint(table, season), table, season)
+
+    def integrity_export(self, table, season):
+        if season not in SEASONS or table not in ("team-box-scores", "regular-player-games"):
+            raise CheckError("Outside integrity scope")
+        path = f"/v1/datasets/{table}/export?format=parquet&season={season}"
+        if table == "team-box-scores":
+            path += "&game_type=regular_season"
+        return self._download(path, table, season)
+
+    def _download(self, path, table, season):
         with closing(HTTPSConnection("localhost", 8443, context=self.context, timeout=90)) as conn:
             conn.request("GET", path, headers={"X-API-Key": self._key})
             response = conn.getresponse()
