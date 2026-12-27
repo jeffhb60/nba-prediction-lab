@@ -47,6 +47,9 @@ def evaluate_selected(run_id, *, confirm=False, root=ROOT):
     if run.get("protocol") == "elo-daily-v1":
         from elo_baseline import advance_holdout
         _, predictions = advance_holdout(root, run, hy, root / PRIVATE)
+    elif run.get("protocol") == "cold-start-v1":
+        from cold_start import after_selection
+        predictions = after_selection(root, run, hx, hy)
     elif run.get("protocol") == "logistic-elo-v1":
         from logistic_elo import after_selection
         predictions = after_selection(root, run, hx, hy)
@@ -82,6 +85,9 @@ def refit_selected(run_id, *, root=ROOT):
     if run.get("protocol") == "elo-daily-v1":
         from elo_baseline import advance_holdout
         estimator, _ = advance_holdout(root, run, hy, root / PRIVATE)
+    elif run.get("protocol") == "cold-start-v1":
+        from cold_start import after_selection
+        estimator = after_selection(root, run, hx, hy, refit=True)
     elif run.get("protocol") == "logistic-elo-v1":
         from logistic_elo import after_selection
         estimator = after_selection(root, run, hx, hy, refit=True)

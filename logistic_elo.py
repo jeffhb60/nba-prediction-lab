@@ -53,11 +53,11 @@ def prepare(root):
     return x, y, fingerprint, trace, state
 
 
-def train(estimator, x, y, fingerprint, trace, state):
+def train(estimator, x, y, fingerprint, trace, state, *, window=None):
     if set(y.season) != set(lab.SEASONS) or state.season != lab.SEASONS[-1]:
         raise ValueError("Development seasons only")
     matrix = design(x, trace)
-    model, oof, summary = lab._fit_verified(estimator, "home_win", matrix, y, fingerprint, None)
+    model, oof, summary = lab._fit_verified(estimator, "home_win", matrix, y, fingerprint, window)
     summary.update(protocol=NAME, features=INPUTS, model_columns=list(matrix),
                    through=state.through, elo_settings=vars(state.config).copy())
     oof[GAP] = matrix.loc[oof.index, GAP]
@@ -98,4 +98,14 @@ def after_selection(root, run, hx, hy, *, refit=False):
         raise ValueError("Development source changed")
     features = pd.concat([design(x, trace), holdout], verify_integrity=True)
     labels = pd.concat([y.home_win, hy.home_win], verify_integrity=True)
-    return Hybrid(clone(saved.pipeline).fit(features, labels), saved.state)
+    keep = refit_index(y, hy, run["window"])
+    return Hybrid(clone(saved.pipeline).fit(features.loc[keep], labels.loc[keep]), saved.state)
+
+
+def refit_index(y, hy, window):
+    """Advance the fitted sample by one season while retaining pregame Elo history."""
+    if window not in lab.WINDOWS or set(hy.season) != {lab.LOCKED}:
+        raise ValueError("Invalid refit boundary")
+    seasons = (*lab.SEASONS, lab.LOCKED)
+    labels = pd.concat([y.season, hy.season], verify_integrity=True)
+    return labels.index[labels.isin(seasons[-window:] if window else seasons)]
