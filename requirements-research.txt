@@ -1,0 +1,3 @@
+pandas==2.2.3
+pyarrow>=18,<26
+ipykernel>=6,<8
