@@ -161,8 +161,8 @@ def rebuild(root=ROOT):
     return rows
 
 
-def register(name, fitted, oof, summary, *, parent=None, root=ROOT):
-    """Persist a baseline or link a separately tuned run to its baseline."""
+def register(name, fitted, oof, summary, *, parent=None, root=ROOT, ensemble=False):
+    """Persist a baseline, tuning result or ensemble with its lineage."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", name):
         raise ValueError("Use a short lowercase model slug")
     if parent is not None:
@@ -180,7 +180,8 @@ def register(name, fitted, oof, summary, *, parent=None, root=ROOT):
         predictions = stage / "validation.parquet"
         oof.to_parquet(predictions)
         row = dict(summary, run_id=key, name=name, parent=parent,
-                   stage="tuned" if parent else "base", created=datetime.now(timezone.utc).isoformat(),
+                   stage="ensemble" if ensemble else ("tuned" if parent else "base"),
+                   created=datetime.now(timezone.utc).isoformat(),
                    versions=versions(), model_sha256=digest(model), predictions_sha256=digest(predictions),
                    estimator=repr(fitted))
         write(stage / "run.json", row)
