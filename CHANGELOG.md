@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Season refresh
+
+- Added an isolated 2025–26 holdout with independent replay and checksum validation.
+- Added timestamped 2026–27 Hub snapshots for retrospective scoring and
+  schedule discovery. No historical games count as prospective predictions.
+- Separated final holdout scoring and optional deployment refitting from
+  development experiments.
+
+### Added
+
+- Phase 3.1 offline validation and experiment notebook with audited input checks.
+- Walk-forward probability and regression metrics, development-only training
+  windows, local model registry, reusable pipelines and master results JSON.
+- Synthetic experiment tests in CI, independent of Docker and private data.
+
 ## 0.2.0 — 2026-12-26
 
 **Validated Historical Modeling Dataset**

@@ -45,3 +45,17 @@ jobs:
 
       - name: Check whitespace
         run: git diff --check HEAD
+
+  experiments:
+    name: Offline experiment tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      - run: uv sync --locked
+      - run: uv pip install -r requirements-modeling.txt
+      - run: uv run --no-sync python -m unittest discover -s tests -v

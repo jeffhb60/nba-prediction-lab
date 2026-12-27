@@ -47,6 +47,19 @@ class Hub:
             path += "&game_type=regular_season"
         return self._download(path, table, season)
 
+    def refresh_export(self, table, season):
+        allowed = {
+            "2025-26": ("games", "team-features", "team-box-scores", "regular-player-games"),
+            "2026-27": ("regular-team-games", "team-features", "regular-player-games",
+                        "schedule", "regular-schedule", "game-schedule", "scheduled-games"),
+        }
+        if table not in allowed.get(season, ()) or table not in self.schemas:
+            raise CheckError("Unsupported refresh scope")
+        path = f"/v1/datasets/{table}/export?format=parquet&season={season}"
+        if table in ("games", "team-features", "team-box-scores"):
+            path += "&game_type=regular_season"
+        return self._download(path, table, season)
+
     def _download(self, path, table, season):
         with closing(HTTPSConnection("localhost", 8443, context=self.context, timeout=90)) as conn:
             conn.request("GET", path, headers={"X-API-Key": self._key})
@@ -66,8 +79,8 @@ class Hub:
         return bool(rows)
 
 
-def audit(games, features, season):
-    if season not in SEASONS or games.empty or features.empty:
+def audit(games, features, season, *, holdout=False):
+    if season not in (("2025-26",) if holdout else SEASONS) or games.empty or features.empty:
         raise CheckError(f"{season} missing or outside scope")
     for frame, col, value in [(games, "season_id", f"nba:season:{season}"),
                               (features, "season", season),

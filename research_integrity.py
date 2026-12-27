@@ -125,9 +125,9 @@ def ambiguous_groups(games, players):
     return set(zip(rows.loc[multiple, "canonical_game_id"], rows.loc[multiple, "canonical_team_id"]))
 
 
-def replay(games, boxes, players, season):
+def replay(games, boxes, players, season, *, holdout=False):
     import pandas as pd
-    if season not in SEASONS:
+    if season not in (("2025-26",) if holdout else SEASONS):
         raise ValueError("Outside development seasons")
     g = games.assign(day=pd.to_datetime(games.game_date).dt.normalize())
     keys = {(r.game_id, team) for r in g.itertuples() for team in (r.home_team_id, r.away_team_id)}
@@ -231,14 +231,14 @@ def matchup(games, replayed, league):
     return pd.DataFrame(values)
 
 
-def audit_season(g, f, boxes, players, season, x):
+def audit_season(g, f, boxes, players, season, x, *, holdout=False):
     import pandas as pd
     from research_dataset import audit_timing
     from research_features import build_season
     audit_timing(g, f)
-    built, labels = build_season(g, f, season)
+    built, labels = build_season(g, f, season, holdout=holdout)
     pd.testing.assert_frame_equal(x.loc[built.index], built, check_dtype=False, check_exact=True)
-    expected, league = replay(g, boxes, players, season)
+    expected, league = replay(g, boxes, players, season, holdout=holdout)
     actual = f.set_index(["canonical_game_id", "canonical_team_id"])
     issues = compare(actual, expected)
     predicted = matchup(g, expected, league)
@@ -248,7 +248,7 @@ def audit_season(g, f, boxes, players, season, x):
     changed = g.copy()
     mask = pd.to_datetime(g.game_date).dt.normalize() >= cutoff
     changed.loc[mask, ["home_score", "away_score"]] += 1
-    alternate, _ = build_season(changed, f, season)
+    alternate, _ = build_season(changed, f, season, holdout=holdout)
     through = labels.index[labels.game_date <= cutoff]
     pd.testing.assert_frame_equal(built.loc[through], alternate.loc[through], check_exact=True)
     venue = built.neutral_site

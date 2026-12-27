@@ -8,3 +8,7 @@
 *.key
 .venv
 .git
+data/
+results/
+artifacts/
+.local/

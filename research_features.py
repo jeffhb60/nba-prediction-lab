@@ -12,9 +12,9 @@ STATS = ('points', 'margin', 'adjusted_margin', 'assists', 'blocks', 'rebounds',
 ALLOW = BASE + tuple(f'last{w}_{s}' for w in (5, 10, 20) for s in STATS)
 
 
-def build_season(games, features, season):
+def build_season(games, features, season, *, holdout=False):
     import pandas as pd
-    report = audit(games, features, season)
+    report = audit(games, features, season, holdout=holdout)
     if any(report[k] for k in list(report)[3:]):
         raise ValueError('Structural audit failed')
     g = games.set_index('game_id').sort_index()
