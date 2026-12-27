@@ -164,7 +164,14 @@ def after_selection(root, run, hx, hy, *, refit=False):
     keep = hybrid.refit_index(y, hy, run["window"])
     train = pd.concat([design(x, extra, target, variant), mat]).loc[keep]
     labels = pd.concat([y[target], hy[target]]).loc[keep]
-    return Forecast(clone(saved.pipeline).fit(train, labels), saved.state, target, variant)
+    if run.get("tuning_recipe"):
+        from tuning_core import fit_weighted
+        seasons = pd.concat([y.season, hy.season]).loc[keep]
+        fitted = fit_weighted(clone(saved.pipeline), train, labels, seasons,
+                              run["tuning_recipe"]["half_life"])
+    else:
+        fitted = clone(saved.pipeline).fit(train, labels)
+    return Forecast(fitted, saved.state, target, variant)
 
 
 def control(root, target, y, fingerprint):

@@ -50,7 +50,7 @@ class _Boost(BaseEstimator):
         self.family = family
         self.params = params
 
-    def fit(self, X, y):
+    def fit(self, X, y, sample_weight=None):
         module = backend(self.family)
         self.version_ = module.__version__
         self.feature_names_in_ = np.asarray(X.columns, dtype=object)
@@ -59,7 +59,8 @@ class _Boost(BaseEstimator):
         classifier = isinstance(self, ClassifierMixin)
         cls = getattr(module, name + ("Classifier" if classifier else "Regressor"))
         self.model_ = cls(**self.params)
-        self.model_.fit(X.astype("float64"), np.asarray(y, dtype=int if classifier else float))
+        self.model_.fit(X.astype("float64"), np.asarray(y, dtype=int if classifier else float),
+                        sample_weight=sample_weight)
         if classifier:
             self.classes_ = np.asarray(self.model_.classes_)
             if self.classes_.tolist() != [0, 1]:

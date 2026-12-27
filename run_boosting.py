@@ -9,13 +9,13 @@ FILES = {17: "17_xgboost.ipynb", 18: "18_lightgbm.ipynb",
          19: "19_catboost.ipynb", 20: "20_model_comparison.ipynb"}
 
 
-def execute(number):
+def execute(number, *, files=None):
     import nbformat
     from IPython.core.interactiveshell import InteractiveShell
     from IPython.utils.capture import capture_output
     from boost_suite import REPORT
 
-    source = ROOT / "notebooks" / FILES[number]
+    source = ROOT / "notebooks" / (FILES if files is None else files)[number]
     out = ROOT / REPORT.parent / "executed"
     out.mkdir(parents=True, exist_ok=True)
     nb = nbformat.read(source, as_version=4)
