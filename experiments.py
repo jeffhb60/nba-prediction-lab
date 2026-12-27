@@ -113,7 +113,14 @@ def fit_experiment(estimator, target, features, *, window=None, root=ROOT):
     if (target not in TARGETS or not columns or len(set(columns)) != len(columns)
             or not set(columns).issubset(x)):
         raise ValueError("Invalid target or feature selection")
-    x = x[columns]
+    return _fit_verified(estimator, target, x[columns], y, fingerprint, window)
+
+
+def _fit_verified(estimator, target, x, y, fingerprint, window):
+    """Fit on a verified development matrix, including derived pregame inputs."""
+    if not x.index.equals(y.index) or not x.columns.is_unique:
+        raise ValueError("Misaligned experiment inputs")
+    columns = list(x)
     scores, predictions = {}, []
     for season, train, valid in splits(y, window):
         model = clone(estimator).fit(x.loc[train], y.loc[train, target])

@@ -44,7 +44,14 @@ def evaluate_selected(run_id, *, confirm=False, root=ROOT):
     dest = root / "results/holdout" / LOCKED / target
     if dest.exists():
         raise FileExistsError("Target has already been evaluated")
-    predictions = lab.infer(run_id, hx[run["features"]], root)
+    if run.get("protocol") == "elo-daily-v1":
+        from elo_baseline import advance_holdout
+        _, predictions = advance_holdout(root, run, hy, root / PRIVATE)
+    elif run.get("protocol") == "logistic-elo-v1":
+        from logistic_elo import after_selection
+        predictions = after_selection(root, run, hx, hy)
+    else:
+        predictions = lab.infer(run_id, hx[run["features"]], root)
     result = dict(run_id=run_id, target=target, evaluated=now(), season=LOCKED,
                   holdout=report["files"], model_sha256=run["model_sha256"], games=len(hy),
                   metrics=lab.metrics(target, hy[target], predictions))
@@ -72,11 +79,18 @@ def refit_selected(run_id, *, root=ROOT):
     seasons = (*lab.SEASONS, LOCKED)
     if run["window"]:
         seasons = seasons[-run["window"]:]
-    labels = pd.concat([y, hy]).sort_values("game_date", kind="stable")
-    labels = labels[labels.season.isin(seasons)]
-    features = pd.concat([x, hx]).loc[labels.index, run["features"]]
-    estimator = clone(joblib.load(root / "artifacts/runs" / run_id / "model.joblib"))
-    estimator.fit(features, labels[target])
+    if run.get("protocol") == "elo-daily-v1":
+        from elo_baseline import advance_holdout
+        estimator, _ = advance_holdout(root, run, hy, root / PRIVATE)
+    elif run.get("protocol") == "logistic-elo-v1":
+        from logistic_elo import after_selection
+        estimator = after_selection(root, run, hx, hy, refit=True)
+    else:
+        labels = pd.concat([y, hy]).sort_values("game_date", kind="stable")
+        labels = labels[labels.season.isin(seasons)]
+        features = pd.concat([x, hx]).loc[labels.index, run["features"]]
+        estimator = clone(joblib.load(root / "artifacts/runs" / run_id / "model.joblib"))
+        estimator.fit(features, labels[target])
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp) / "candidate"

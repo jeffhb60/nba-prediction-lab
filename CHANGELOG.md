@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Classification baselines
+
+- Added historical home-win, sequential Elo, logistic regression and logistic
+  regression with pregame Elo. Compare matched out-of-fold probabilities,
+  calibration, and performance by available team history.
+- Persisted preprocessing and ratings for reuse. Kept historical holdout
+  scoring and final refitting separate from model development.
+
 ### Season refresh
 
 - Added an isolated 2025–26 holdout with independent replay and checksum validation.
