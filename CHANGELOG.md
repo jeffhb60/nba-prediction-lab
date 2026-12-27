@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-**Planned for v0.2.0 — Validated Historical Modeling Dataset**
+## 0.2.0 — 2026-12-26
+
+**Validated Historical Modeling Dataset**
 
 ### Added
 
