@@ -4,13 +4,13 @@ Use the same local environment and verified Phase 3.7 candidate. Start the Docke
 Hub and refresh its current season before running this delivery.
 
 ```powershell
-uv run --no-sync python run_current_season.py
+uv run --no-sync python runner.py notebooks run 37-39 --refresh-current --confirm-holdout 2025-26
 ```
 
 The runner captures three read-only exports from the local Hub and executes
 notebooks 37–39. Source snapshots, per-run outputs, and executed notebooks are
-ignored by Git. Repeat on an existing snapshot with `--cached`, or resume
-Notebook 38 or 39 with `--start 38` or `--start 39`.
+ignored by Git. Repeat on an existing snapshot by omitting `--refresh-current` (optionally use `--cached` to reuse verified execution receipts), or resume
+Notebook 38-39 or 39 by selecting the numbers and confirming 2025-26 access.
 
 ## Data and time boundaries
 
@@ -44,7 +44,7 @@ Each report has a matching run ID. Immutable replay inputs and outputs live
 under data/current-season-v1/ and results/current-season/2026-27/<run-id>/.
 The replay saves the predictions, audited predictors, and advanced history
 as separate artifacts. The original production registry and research results
-remain unchanged. The runner saves rendered notebooks in results/local/executed/.
+remain unchanged. The runner saves rendered notebooks in workspace/executed_notebooks/.
 
 ## Decision policy
 

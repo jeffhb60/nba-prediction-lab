@@ -7,11 +7,11 @@ No network, Hub refresh or holdout access is needed. Use one writer at a time.
 ```powershell
 uv run --no-sync python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
-uv run --no-sync python run_ensembles.py
+uv run --no-sync python runner.py notebooks run 23-25 --allow-training
 ```
 
-Use --start 24 or --start 25 to resume. Run 24 before 25. The runner saves
-completed notebooks under results/local/executed. Keep source notebooks
+Select 24-25 or 25 with --allow-training to resume. Run 24 before 25. The runner saves
+completed notebooks under workspace/executed_notebooks. Keep source notebooks
 clear of outputs. The runner does not open a holdout or initiate deployment.
 
 ## Reading the results

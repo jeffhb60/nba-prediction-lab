@@ -7,10 +7,10 @@ Keep one writer active at a time.
 ```powershell
 uv run --no-sync python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
-uv run --no-sync python run_selection.py
+uv run --no-sync python runner.py notebooks run 26-28 --allow-training
 ```
 
-Resume with --start 27 or --start 28. Saved notebooks are in results/local/executed.
+Resume with selection 27-28 or 28 and --allow-training. Saved notebooks are in workspace/executed_notebooks.
 Do not commit executed notebooks, reports, caches or artifacts.
 
 ## Reading the reports

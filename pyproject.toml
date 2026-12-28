@@ -5,3 +5,14 @@ requires-python = ">=3.12"
 dependencies = [
     "pandas-stubs~=2.2.3",
 ]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["boost_suite", "check_hub", "cold_start", "current_season", "elo_baseline", "ensemble_lab", "experiments", "extra_trees_baseline", "final_evaluation", "forest_baseline", "hist_baseline", "holdout_replay", "holdout_report", "home_benchmark", "hub_config", "logistic_baseline", "logistic_elo", "margin_review", "production_refit", "research_data", "research_dataset", "research_features", "research_integrity", "ridge_baseline", "score_lab", "score_review", "score_sim", "season_refresh", "selection_lab", "training_windows", "tuning_core", "tuning_studies"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

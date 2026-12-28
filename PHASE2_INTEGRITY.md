@@ -5,7 +5,7 @@ export and private Hub reader. From the project root run
 
 ```powershell
 uv run --no-sync python -m unittest discover -s tests -v
-uv run --no-sync python research_integrity.py --fetch
+uv run --no-sync python runner.py data audit --fetch
 ```
 
 The first run downloads only missing regular-season team box scores and regular

@@ -10,7 +10,7 @@ Run from the repository root with a single writer.
 ```powershell
 uv run --no-sync python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
-uv run --no-sync python run_holdout.py
+uv run --no-sync python runner.py holdout preflight
 if ($LASTEXITCODE -ne 0) { throw "Preflight failed" }
 ```
 
@@ -25,13 +25,13 @@ if needed. Only use trusted local artifacts. Keep the existing sealed snapshot.
 Running this command opens the holdout and produces independent results.
 
 ```powershell
-uv run --no-sync python run_holdout.py --confirm-holdout 2025-26
+uv run --no-sync python runner.py notebooks run 32-33 --confirm-holdout 2025-26
 ```
 
-The runner saves executed copies under results/local/executed. Run the CLI first.
+The runner saves executed copies under workspace/executed_notebooks. Run the CLI first.
 Opening a saved notebook to read its outputs does not require running its cells.
 If interrupted, rerun the same command. A published replay is reused and verified.
-Use --start 33 with the confirmation flag for report-only recovery. Preserve
+Select 33 with the confirmation flag for report-only recovery. Preserve
 any conflicting results for investigation. An interruption after accessing
 the snapshot does not make it unseen again.
 

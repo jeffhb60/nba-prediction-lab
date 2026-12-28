@@ -7,11 +7,11 @@ reports 26–28. No Docker access or holdout data is required. Run one writer at
 ```powershell
 uv run --no-sync python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
-uv run --no-sync python run_scores.py
+uv run --no-sync python runner.py notebooks run 29-31 --allow-training
 ```
 
-Resume with --start 30 or --start 31. Matching completed model runs are reused.
-Executed copies go to results/local/executed. Keep local data, artifacts, results
+Resume with notebook selection 30-31 or 31 and --allow-training. Matching completed model runs are reused.
+Executed copies go to workspace/executed_notebooks. Keep local data, artifacts, results
 and executed notebooks outside Git. The original selection stays unchanged.
 
 ## Reading the reports

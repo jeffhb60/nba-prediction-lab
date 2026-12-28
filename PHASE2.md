@@ -9,8 +9,8 @@ a plain uv sync removes extras. Use the project .venv as the PyCharm kernel.
 uv sync --locked --python 3.12
 uv pip install -r requirements-research.txt
 uv run --no-sync python -m unittest discover -s tests -v
-uv run --no-sync python research_data.py
-uv run --no-sync python research_data.py --all
+uv run --no-sync python runner.py data snapshot
+uv run --no-sync python runner.py data snapshot --all
 ```
 
 The first download checks 2024–25. The second reuses it and requests the

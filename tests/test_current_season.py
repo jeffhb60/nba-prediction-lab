@@ -277,7 +277,8 @@ class CurrentSeasonTests(unittest.TestCase):
             root = Path(tmp)
             for path in ("current_season.py","research_data.py","research_features.py",
                          "research_integrity.py","holdout_report.py","season_refresh.py"):
-                copyfile(c.ROOT/path,root/path)
+                from nba_prediction_lab.shared.lineage import source_path
+                copyfile(source_path(c.ROOT, path),root/path)
             receipt = c.replay(root)
             self.assertEqual(c.replay(root),receipt)
             evaluation = c.evaluate(root)
@@ -293,17 +294,19 @@ class CurrentSeasonTests(unittest.TestCase):
             self.assertEqual(report["prospective_predictions"],0)
             if importlib.util.find_spec("nbformat"):
                 import os
-                import run_boosting
-                import run_current_season
-                (root/"notebooks").mkdir()
-                for name in run_current_season.FILES.values():
-                    copyfile(c.ROOT/"notebooks"/name,root/"notebooks"/name)
+                from nba_prediction_lab.execution.engine import execute, rendered_path
+                from nba_prediction_lab.execution.registry import REGISTRY
+                (root/"runner.py").touch()
+                entries = [REGISTRY[n] for n in (37,38,39)]
+                for entry in entries:
+                    target = root/entry.path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    copyfile(c.ROOT/entry.path,target)
                 cwd = Path.cwd()
                 try:
                     os.chdir(root)
-                    with patch.object(run_boosting,"ROOT",root):
-                        for number,name in run_current_season.FILES.items():
-                            run_boosting.execute(number,files=run_current_season.FILES)
-                            self.assertTrue((root/c.lab.MASTER.parent/"executed"/name).is_file())
+                    for entry in entries:
+                        execute(entry, root)
+                        self.assertTrue((root/rendered_path(entry)).is_file())
                 finally:
                     os.chdir(cwd)

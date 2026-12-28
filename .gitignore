@@ -182,3 +182,6 @@ Desktop.ini
 # Database migrations
 # Architecture decision records
 # Sanitized master model results registry
+
+# Unified local execution state
+/workspace/

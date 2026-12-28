@@ -7,7 +7,7 @@ Use the project virtual environment as the PyCharm Jupyter kernel.
 uv sync --locked --python 3.12
 uv pip install -r requirements-modeling.txt
 uv run --no-sync python -m unittest discover -s tests -v
-uv run --no-sync python experiments.py
+uv run --no-sync python runner.py data verify-development
 ```
 
 Run notebooks/06_experiment_setup.ipynb. The expected development set has
@@ -84,9 +84,9 @@ Keep the existing Phase 3.1 work in place. From the repository root with the
 updated Hub running and the local reader configured, run
 
 ```powershell
-uv run --no-sync python season_refresh.py --fetch
-uv run --no-sync python season_refresh.py
-uv run --no-sync python experiments.py
+uv run --no-sync python runner.py data season-refresh --fetch --confirm-holdout 2025-26
+uv run --no-sync python runner.py data season-refresh --confirm-holdout 2025-26
+uv run --no-sync python runner.py data verify-development
 ```
 
 Open notebooks/06b_season_readiness.ipynb and run all cells. The first command

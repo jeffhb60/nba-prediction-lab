@@ -9,12 +9,12 @@ uv pip install -r requirements-boosting.txt
 if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
 uv run --no-sync python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Tests failed." }
-uv run --no-sync python run_boosting.py
+uv run --no-sync python runner.py notebooks run 17-20 --allow-training
 ```
 
 Run from the repository root. The runner executes the four trusted notebooks
 in separate IPython processes, stops on the first error, and saves completed
-copies under `results/local/executed/`. It replaces those generated copies
+copies under `workspace/executed_notebooks/`. It replaces those generated copies
 on a successful rerun. The source notebooks stay clean. Alternatively, use
 Run All in PyCharm in each notebook using the same virtual environment.
 Restart an existing kernel after installing dependencies.
@@ -22,9 +22,9 @@ Restart an existing kernel after installing dependencies.
 For a new environment install `requirements-modeling.txt` first and reproduce
 the earlier development runs. A plain uv sync may remove optional packages.
 For an interrupted run, fix the reported issue and resume at the failed
-notebook, for example with `uv run --no-sync python run_boosting.py --start 19`.
-Use `--start 20` to regenerate the comparison from complete runs without
-training. Check for the final "Comparison ready" message before using the
+notebook, for example with `uv run --no-sync python runner.py notebooks run 19-20 --allow-training`.
+Use `runner.py notebooks run 20` to regenerate the comparison from complete runs without
+training. Check for completed status in the execution summary before using the
 report. A failed rerun can leave older outputs in place.
 
 ## Review

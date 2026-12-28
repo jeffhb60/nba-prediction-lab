@@ -9,11 +9,11 @@ uv pip install -r requirements-tuning.txt
 if ($LASTEXITCODE -ne 0) { throw "Install failed." }
 uv run --no-sync python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Tests failed." }
-uv run --no-sync python run_tuning.py
+uv run --no-sync python runner.py notebooks run 21-22 --allow-training
 ```
 
 Run from the repository root. The runner uses fresh IPython processes and
-saves executed copies in `results/local/executed/`. You can instead restart
+saves executed copies in `workspace/executed_notebooks/`. You can instead restart
 the PyCharm kernel and run 21 and 22 individually in order. The source
 notebooks should stay free of outputs in Git. Avoid uv sync while the extra
 modeling dependencies are installed.
@@ -73,7 +73,7 @@ across the studies, 4,800 inner fits and 45 outer or refit fits. CPU runtime
 may be substantial. Progress is logged per study and every ten trials.
 
 Rerun the command after an interruption. Once 21 has completed, resume with
-`uv run --no-sync python run_tuning.py --start 22`. The single-writer JSON
+`uv run --no-sync python runner.py notebooks run 22 --allow-training`. The single-writer JSON
 journals in `results/local/tuning/` store completed trials, sampled parameters,
 Optuna distributions and scores. Each TPE step rebuilds an in-memory study
 from completed trials with a step-specific seed. A partial trial restarts.

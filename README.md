@@ -9,7 +9,7 @@ Use Python 3.12 with uv. No third-party runtime dependencies are required.
 
 ```powershell
 uv run --locked python -m unittest discover -s tests -v
-uv run --locked python check_hub.py
+uv run --locked python runner.py data check-hub
 ```
 
 Enter the Hub API key at the hidden prompt. If Python does not trust the local
@@ -18,6 +18,12 @@ Keep credentials outside Git. The client contacts only https://localhost:8443.
 HTTP 401 means check the API key. For 429 wait at least a minute before retrying.
 For 503 check Hub reader availability. A PASS confirms registry and sample shape
 only. No coverage, freshness or historical availability claims follow from it.
+
+## Phase 3.9A · Unified runner
+
+See [the migration and acceptance guide](docs/development/PHASE_3_9A.md).
+Use `uv run --no-sync python runner.py notebooks list` for the catalog;
+use `--dry-run` before any batch. Preserve your existing modeling environment.
 
 ## Experiment sequence
 
