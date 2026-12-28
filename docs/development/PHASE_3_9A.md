@@ -1,7 +1,7 @@
 # Phase 3.9A — Architecture migration and acceptance
 
 Base: `feature/phase-3-modeling`, commit `9bb6aaf2da5546c6b1de055c52806c588f8624e3fc87abb3aeba1df82a73e57c`.
-This is a code and notebook migration, not a new experiment or a new release.
+Historical migration record. This was a code and notebook migration, not a new experiment or a new release.
 
 ## Layout
 - `src/nba_prediction_lab/{data,features,models,research,evaluation,production,monitoring,shared,execution}`
@@ -27,7 +27,7 @@ No requirements or model version pins have changed in this phase.
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all --backend unittest
 uv run --no-sync python runner.py notebooks list
 uv run --no-sync python runner.py notebooks run 1-5,12,35-39 --dry-run
 uv run --no-sync python runner.py notebooks run --all --dry-run
@@ -100,7 +100,6 @@ local artifacts. No live deployment is approved.
 | run_holdout.py --confirm-holdout 2025-26 | notebooks run 32-33 --confirm-holdout 2025-26 |
 | margin_review.py | notebooks run 34 --confirm-holdout 2025-26 |
 | run_production.py | notebooks run 35-36 --allow-training --confirm-holdout 2025-26 |
-| run_current_season.py --cached | notebooks run 37-39 --confirm-holdout 2025-26 |
+| run_current_season.py --cached | notebooks run 37-39 --confirm-holdout 2025-26 --cached |
 
-Phase 3.9B will consolidate tests, artifacts and reproducibility. Phase 3.9C
-will consolidate documentation, configuration and final release certification.
+See [Phase 3.9B](PHASE_3_9B.md) and the [final certification guide](PHASE_3_9C.md) for the subsequent modernization steps.

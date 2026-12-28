@@ -5,7 +5,7 @@ the registered runs, development export and original cache still present.
 No network, Hub refresh or holdout access is needed. Use one writer at a time.
 
 ```powershell
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 uv run --no-sync python runner.py notebooks run 23-25 --allow-training
 ```

@@ -7,7 +7,7 @@ artifacts, results and game cache. Do not run another writer during tuning.
 ```powershell
 uv pip install -r requirements-tuning.txt
 if ($LASTEXITCODE -ne 0) { throw "Install failed." }
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all
 if ($LASTEXITCODE -ne 0) { throw "Tests failed." }
 uv run --no-sync python runner.py notebooks run 21-22 --allow-training
 ```

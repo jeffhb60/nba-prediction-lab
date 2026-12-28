@@ -1,22 +1,19 @@
 # Phase 3.1 · Offline experiments
 
-Start on a branch from v0.2.0 with the verified Phase 2 data still in place.
+Historical Phase 3.1 methodology, retained for provenance. For the existing v0.3.0 checkout, use the [installation guide](../development/installation.md) and do not recreate the frozen development export.
 Use the project virtual environment as the PyCharm Jupyter kernel.
 
 ```powershell
-uv sync --locked --python 3.12
-uv pip install -r requirements-modeling.txt
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all
 uv run --no-sync python runner.py data verify-development
 ```
 
-Run notebooks/06_experiment_setup.ipynb. The expected development set has
+Notebook 06 checks the original sealed partition and requires explicit holdout authorization; do not run it for ordinary development validation. The expected development set has
 22,808 games and 130 eligible columns after excluding neutral_site.
 The verification command reads data/development-v1 and data/integrity-report.json.
-If the report is missing, rerun research_integrity.py using the cached inputs.
+If the report is missing, use `runner.py data audit` with the cached inputs.
 Investigate mismatched files before rebuilding. Docker is unnecessary for a
-complete cache. A later uv sync removes optional dependencies, so reinstall
-the modeling requirements after syncing. No package version bump in this step.
+complete cache. A later uv sync can remove optional dependencies; preserve the original environment.
 
 ## Model notebook workflow
 
@@ -89,7 +86,7 @@ uv run --no-sync python runner.py data season-refresh --confirm-holdout 2025-26
 uv run --no-sync python runner.py data verify-development
 ```
 
-Open notebooks/06b_season_readiness.ipynb and run all cells. The first command
+Notebook 06 replaced the historical readiness notebook; it is protected and must not be run during development. The first command
 requires the Hub. The others work offline. No development manifest is changed.
 
 - The first fetch requests four 2025–26 exports and independently replays
@@ -112,15 +109,14 @@ requires the Hub. The others work offline. No development manifest is changed.
   replay. If the CLI fails, the notebook can still show an older snapshot.
   Check the capture time. Keep data, results, artifacts and outputs private.
 
-### Deferred until model selection is frozen
+### Historical Phase 3.1 API (superseded for official evaluation)
 
-Only after selecting one registered run per target, use
+The earlier single-run exploratory API used
 `final_evaluation.evaluate_selected(run_id, confirm=True)` from a dedicated
 evaluation notebook. It writes separate scores and metrics to
 results/holdout/2025-26/<target> and refuses a second evaluation there.
-Do not tune against those scores. This is a local workflow guard, not access
-control. Then `final_evaluation.refit_selected(run_id)` clones the selected
-pipeline and advances its training window through 2025–26. Use a fixed
+Do not use this legacy API for the official frozen Phase 3.6 evaluation. The supported protocol is [holdout](../evaluation/holdout.md), and production refit follows [the readiness guide](../operations/production.md). This is a local workflow guard, not access control. The legacy `final_evaluation.refit_selected(run_id)` function cloned the selected
+pipeline and advanced its training window through 2025–26. It used a fixed
 estimator configuration, not an active hyperparameter search. The resulting
 candidate in artifacts/final/<run_id> is separate from the evaluated model
 and is not automatically deployed. No live outcomes enter these steps.

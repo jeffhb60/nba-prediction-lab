@@ -7,7 +7,7 @@ are unnecessary. Install the extra libraries into that same environment.
 ```powershell
 uv pip install -r requirements-boosting.txt
 if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all
 if ($LASTEXITCODE -ne 0) { throw "Tests failed." }
 uv run --no-sync python runner.py notebooks run 17-20 --allow-training
 ```

@@ -67,3 +67,31 @@ remain unchanged. The runner saves rendered notebooks in workspace/executed_note
   before enabling a real prediction ledger. Only predictions recorded before
   tipoff count as prospective. Preserve the original 2025–26 holdout and
   keep future deployment and training separate.
+
+## Original Phase 3.8 findings (not a fresh replay)
+
+The recorded replay covered 457 completed games from 2026-10-20 through
+2026-12-25 (914 native score pairs); audit summaries reported zero mismatches
+and zero prospective predictions. The reference is the matched 457-game
+elapsed-season prefix from 2025–26.
+
+| Champion | 2026–27 | Matched 2025–26 |
+| --- | --- | --- |
+| Home win log loss | 0.6353 | 0.6233 |
+| Margin MAE | 11.3978 | 10.7133 |
+| Total MAE | 14.7639 | 15.5065 |
+
+Total interval coverage was 80.7% / 95.2%; the champion beat the challenger
+(gain -0.1149, CI [-0.251, -0.004]). Margin fade had positive challenger gain
++0.0503, CI [+0.009, +0.092]; no recipe was changed. Win accuracy was 65.2%.
+
+Notebook 39 recorded INVESTIGATE and deployment_approved = False. Four
+screening violations: win log loss 0.6353, ECE 0.0663, margin MAE 11.3978,
+margin 80% coverage 75.1%. None breached the matched-prefix deterioration
+limits. Eight predictors were flagged; league points shifted -4.04 and
+champion total -5.59, while total MAE improved by approximately 0.74.
+Do not treat these diagnostics as a prospective performance claim.
+
+Sources: [37](../../notebooks/monitoring/37_current_season_replay.ipynb),
+[38](../../notebooks/monitoring/38_current_season_evaluation.ipynb),
+[39](../../notebooks/monitoring/39_current_season_drift.ipynb).

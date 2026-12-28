@@ -4,7 +4,7 @@ Use the existing Phase 2.3 environment, corrected rolling-count audit, developme
 export and private Hub reader. From the project root run
 
 ```powershell
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all
 uv run --no-sync python runner.py data audit --fetch
 ```
 
@@ -14,7 +14,7 @@ the same command to resume. For a fully offline rerun omit --fetch. No holdout
 or live partitions are requested. Keep private caches and notebook outputs
 out of Git and Docker images. No original export is overwritten.
 
-After a completed run open notebooks/05_feature_integrity.ipynb. The latest
+After a completed run open notebooks/features/05_feature_integrity.ipynb. The latest
 completed report replaces data/integrity-report.json. A failed download or
 structural exception leaves any earlier report in place. Check the CLI first.
 

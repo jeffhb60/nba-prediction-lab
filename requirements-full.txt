@@ -1,0 +1,4 @@
+# Fresh offline research/test environment; never sync over verified historical models.
+-r requirements-modeling.txt
+-r requirements-tuning.txt
+-r requirements-testing.txt

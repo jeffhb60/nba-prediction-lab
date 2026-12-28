@@ -8,7 +8,7 @@ as Delivery C. Keep your local files private. No Hub refresh is required.
 Run from the repository root with a single writer.
 
 ```powershell
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 uv run --no-sync python runner.py holdout preflight
 if ($LASTEXITCODE -ne 0) { throw "Preflight failed" }
@@ -75,3 +75,29 @@ a change in the relationship between inputs and outcomes.
 The reports stay separate from development scores. Decide on production refit
 after reviewing the frozen evaluation. Further changes informed by this season
 will need prospective validation on later games.
+
+## Original findings (retained from Notebooks 32–34)
+
+The reviewed replay used 1,230 games across 164 calendar dates, October 21,
+2025 through April 12, 2026. The recorded overall status is INVESTIGATE:
+no threshold was revised or waived.
+
+| Target | Recorded champion outcome |
+| --- | --- |
+| Home win | 68.62% accuracy, 0.59784 log loss, 0.7381 AUC, 0.0255 ECE; all thresholds passed |
+| Total | 15.0534 MAE, 79.8% / 93.5% coverage (80% / 95% intervals); all thresholds passed |
+| Margin | 11.2888 MAE against 11.25, miss by 0.0388; interval coverage 77.2% / 94.1% passed |
+
+The margin investigation retained all games. The 20+ point blowout frequency
+rose from 686/3,690 (18.6%) in development to 281/1,230 (22.8%) in holdout.
+Within-band MAE was 22.31 vs 22.43 on blowouts and 8.02 vs 7.99 on other
+games (holdout vs development). Mix contributed +0.9545 to the +0.6108
+overall MAE shift. This accounting supports a distribution-mix explanation,
+not proof that model performance cannot degrade. Ridge margin remains
+conditionally accepted for offline review with favorite bias, rolling MAE
+and 20+ point outcomes monitored. No champion replacement or live approval.
+
+Sources: [32](../../notebooks/holdout/32_holdout_replay.ipynb),
+[33](../../notebooks/holdout/33_holdout_evaluation.ipynb),
+[34](../../notebooks/holdout/34_margin_review.ipynb). Preserve original private
+reports; the notebook summaries are not re-evaluation evidence.

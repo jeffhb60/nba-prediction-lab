@@ -22,3 +22,11 @@ Notebook 36 reloads the saved bundle and checks synthetic two-game slates with 0
 The official holdout remains INVESTIGATE. Ridge margin MAE was 11.289 against 11.25. Retain it conditionally for local review, including monitoring favorite bias and large margins. Neither derived team score is independently validated. No version is activated.
 
 Use `production_refit.load(root, version)` to retrieve the package and manifest. The package begins at the end of 2025–26. `forecast(package, x, games)` expects the ordered manifest predictors and aligned season, game_date, home_team_id and away_team_id fields for one future slate. The caller must supply time-safe features and an up-to-date history. The function does not ingest results. Before midseason use, replay completed dates in order, record the cutoff, and separate retrospective predictions from forecasts saved before tipoff.
+
+The recorded version is season-2025-26-a6abd6de87b5fafb; Notebook 36 reports
+verified_offline with reload, repeatability, gates, probabilities, score
+arithmetic and interval order checked. Five boundary probes were used.
+Recorded warm two-game latencies were 69.4 ms median and 112.6 ms p95; these
+are historical local measurements, not service guarantees. See
+[Notebook 35](../../notebooks/production/35_production_refit.ipynb) and
+[Notebook 36](../../notebooks/production/36_production_readiness.ipynb).

@@ -5,7 +5,7 @@ Keep the development export, games cache, artifacts, registry, master results an
 reports 26–28. No Docker access or holdout data is required. Run one writer at a time.
 
 ```powershell
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 uv run --no-sync python runner.py notebooks run 29-31 --allow-training
 ```

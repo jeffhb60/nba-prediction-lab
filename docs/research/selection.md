@@ -5,7 +5,7 @@ registry and local artifacts. Matplotlib is supplied with CatBoost. No Docker re
 Keep one writer active at a time.
 
 ```powershell
-uv run --no-sync python -m unittest discover -s tests -v
+uv run --no-sync python runner.py tests run --all
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 uv run --no-sync python runner.py notebooks run 26-28 --allow-training
 ```
