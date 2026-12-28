@@ -12,7 +12,7 @@ implicitly grants training or holdout access.
 | notebooks run 35,37,39 | Select explicit numbers; permissions still required |
 | notebooks run 1-5,12,35-39 --dry-run | Preview inclusive ranges; numeric order |
 | notebooks run --group holdout --dry-run | Preview a group |
-| notebooks run --all --dry-run | Preview all 40, not an execution |
+| notebooks run --all --dry-run | Preview all 43, not an execution |
 | tests run --profile quick | Fast offline subset |
 | tests run --profile standard | Default offline subset |
 | tests run --all | Full offline suite |
@@ -29,7 +29,9 @@ implicitly grants training or holdout access.
 | artifacts clean --group tuning --level temporary --confirm CLEAN | Explicit archive-first removal of disposable receipts |
 | artifacts restore ID --dry-run | Preview recovery |
 | artifacts restore ID --confirm RESTORE | Restore only missing approved files |
-| models verify [--production-only] | Trusted local model compatibility |
+| models verify [--production-only] | Trusted Phase 3 local model compatibility |
+| models verify --phase4a | Verify separate Phase 4A evidence and reload components |
+| notebooks run --group phase4a --allow-training --resume | Local feature audit, matched experiments and model review (40–42) |
 | holdout preflight | Development-only verification of original pin, no holdout open |
 | rebuild --all --cached | Preview development-only isolated rebuild |
 | rebuild --all --cached --execute --allow-training | Explicit local isolated rebuild |

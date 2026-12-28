@@ -50,7 +50,7 @@ generated reports and credentials never belong in Git or container images.
 - [Architecture and data flow](docs/architecture/overview.md)
 - [Installation and quick start](docs/development/installation.md)
 - [Runner reference](docs/operations/runner.md)
-- [40-notebook catalog (00–39)](docs/research/notebooks.md)
+- [43-notebook catalog (00–42)](docs/research/notebooks.md)
 - [Data and independent feature audit](docs/data/overview.md)
 - [Model catalog and methodology](docs/models/catalog.md)
 - [Testing: every test and fixture](docs/development/TEST.md)
@@ -59,6 +59,7 @@ generated reports and credentials never belong in Git or container images.
 - [Production readiness](docs/operations/production.md)
 - [Retrospective monitoring](docs/operations/monitoring.md)
 - [Troubleshooting](docs/operations/troubleshooting.md)
+- [Phase 4A implementation and local acceptance](docs/development/PHASE_4A.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Release certification](docs/development/PHASE_3_9C.md)
 

@@ -1,6 +1,6 @@
 # Project roadmap
 
-| Phase | Status at v0.3.0 release candidate |
+| Phase | Status / scope |
 | --- | --- |
 | 0–1 | Local setup, authenticated read-only Hub preflight |
 | 2 | Historical ingestion, feature export, independent integrity audit (v0.2.0) |
@@ -11,11 +11,13 @@
 | 3.9A | Modular package, 40 notebook registry, unified execution, compatibility |
 | 3.9B | Offline testing, archive-first artifact policy, isolated reproducibility |
 | 3.9C | Documentation, packaging, Windows/Linux offline CI and final certification |
-| 4 | Planned only: operational forecasting boundary, schedules and timestamped prospective prediction ledger |
-| Later | Human review, prospective validation, deployment architecture and rollback |
+| 4A | Advanced feature and model evaluation implemented; private local execution/review pending |
+| 4B | Planned: operational forecasting, schedules, timestamped prediction ledger, reconciliation and automated performance updates (v0.4.0) |
+| 5 | Planned: model lifecycle, manual retraining and promotion/rollback, automated monitoring/drift/performance, secure GUI (v0.5.0) |
+| 6 | Planned: production readiness and certification (v1.0.0) |
+| Later | New point-in-time data sources and evidence-driven scheduled retraining |
 
-Phase 4 is not implemented or authorized by this release. Before a prospective
+Phase 4A is development-only; Phase 4B is not implemented or authorized yet. Before a prospective
 ledger, verify identity, full upcoming schedules and actual tipoff timestamps,
 refresh chronological history, and record immutable prediction creation times.
-Current-season replay is not prospective evidence. No automated promotion,
-retraining, public Data Hub exposure or cloud provider decision is included.
+Current-season replay is not prospective evidence. No automated model promotion or retraining, public Data Hub exposure or cloud provider decision is included.

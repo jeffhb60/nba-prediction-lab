@@ -1,7 +1,7 @@
 # TEST — complete test catalog
 
 Every test below is mapped to its source method, fixture setup, dependencies and behavior. The assertions are compact excerpts of the actual test, rather than claims of real historical evaluation.
-Run commands from the checkout root; full offline suite contains 168 tests in 32 files, with one separate live test.
+Run commands from the checkout root; full offline suite contains 182 tests in 34 files, with one separate live test.
 
 ```powershell
 uv run --no-sync python runner.py tests run --profile quick
@@ -273,7 +273,7 @@ Class fixture: No class-level setup; individual test constructs its inputs.
 
 - [`RunnerTests::test_catalog_and_selectors`](../../tests/execution/test_execution_architecture.py#L18) — Catalog and selectors.
   - Inputs/setup: `self.subTest(invalid=invalid)`.
-  - Expected behavior: `self.assertEqual(len(REGISTRY), 40)`, `self.assertEqual([n.number for n in select('1-5,12,35-39')], [1, 2, 3, 4, 5, 12, 35, 36, 37, 38, 39])`, `self.assertEqual([n.number for n in select('35,37,39,35')], [35, 37, 39])`, `self.assertEqual([n.number for n in select(group='holdout')], [32, 33, 34])`, `self.assertEqual(len(select(all_notebooks=True)), 40)`; 3 further assertion(s) in source.
+  - Expected behavior: `self.assertEqual(len(REGISTRY), 43)`, `self.assertEqual([n.number for n in select('1-5,12,35-39')], [1, 2, 3, 4, 5, 12, 35, 36, 37, 38, 39])`, `self.assertEqual([n.number for n in select('35,37,39,35')], [35, 37, 39])`, `self.assertEqual([n.number for n in select(group='holdout')], [32, 33, 34])`, `self.assertEqual(len(select(all_notebooks=True)), 43)`; 3 further assertion(s) in source.
 - [`RunnerTests::test_safety_before_data_or_subprocess`](../../tests/execution/test_execution_architecture.py#L33) — Safety before data or subprocess.
   - Inputs/setup: `patch.object(engine, 'require_libraries')`, `patch.object(engine, 'paths_for')`, `patch.object(engine.subprocess, 'run')`.
   - Expected behavior: `libs.assert_not_called()`, `paths.assert_not_called()`, `process.assert_not_called()`, `self.assertRaises(PermissionError) when engine.run(select(all_notebooks=True))`, `self.assertRaises(PermissionError) when engine.authorize(select('35'), confirm_holdout='2025-26')`; 1 further assertion(s) in source.
@@ -941,3 +941,25 @@ Class fixture: Inherited setup; see base fixture.
 - [`ExperimentTests::test_validation_outcome_is_not_fit_input`](../../tests/research/test_experiments.py#L84) — Validation outcome is not fit input.
   - Inputs/setup: `self.y.loc[self.y.season == '2024-25', 'home_win'] = 1`, `patch.object(lab, 'development', return_value=(self.x, self.y, 'test'))`, `(fitted, oof, _) = self.fit()`.
   - Expected behavior: `np.testing.assert_allclose(oof.prediction, 0.5)`, `self.assertGreater(fitted.predict_proba(self.x.iloc[:1, :2])[0, 1], 0.5)`.
+
+## Phase 4A — Advanced feature and study safeguards
+
+### [test_advanced_features.py](../../tests/features/test_advanced_features.py)
+
+- [`AdvancedFeaturesTests::test_full_windows_rates_and_player_summary`](../../tests/features/test_advanced_features.py#L33) — Full windows rates and player summary. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedFeaturesTests::test_target_and_future_outcomes_participation_cannot_leak`](../../tests/features/test_advanced_features.py#L49) — Target and future outcomes participation cannot leak. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedFeaturesTests::test_missing_and_ambiguous_membership_remain_missing`](../../tests/features/test_advanced_features.py#L61) — Missing and ambiguous membership remain missing. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedFeaturesTests::test_strict_keys_and_season_boundary`](../../tests/features/test_advanced_features.py#L70) — Strict keys and season boundary. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedFeaturesTests::test_hub_crosscheck_rejects_changed_rate`](../../tests/features/test_advanced_features.py#L83) — Hub crosscheck rejects changed rate. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedFeaturesTests::test_manifest_tamper_rejected`](../../tests/features/test_advanced_features.py#L100) — Manifest tamper rejected. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+
+### [test_advanced_study.py](../../tests/research/test_advanced_study.py)
+
+- [`AdvancedStudyTests::test_tuned_fold_preserves_earlier_config_and_adds_groups`](../../tests/research/test_advanced_study.py#L25) — Tuned fold preserves earlier config and adds groups. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedStudyTests::test_ablation_variants_do_not_duplicate_or_include_labels`](../../tests/research/test_advanced_study.py#L43) — Ablation variants do not duplicate or include labels. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedStudyTests::test_paired_oof_checks_exact_labels_and_coverage`](../../tests/research/test_advanced_study.py#L51) — Paired oof checks exact labels and coverage. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedStudyTests::test_calibration_cannot_learn_current_validation_outcomes`](../../tests/research/test_advanced_study.py#L61) — Calibration cannot learn current validation outcomes. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedStudyTests::test_intervals_use_only_prior_oof_errors`](../../tests/research/test_advanced_study.py#L76) — Intervals use only prior oof errors. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedStudyTests::test_no_automatic_promotion_and_negative_result_accepted`](../../tests/research/test_advanced_study.py#L90) — No automatic promotion and negative result accepted. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedStudyTests::test_synthetic_feature_fit_and_serialization`](../../tests/research/test_advanced_study.py#L97) — Synthetic feature fit and serialization. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
+- [`AdvancedStudyTests::test_review_persists_matched_scores_and_refuses_tamper`](../../tests/research/test_advanced_study.py#L125) — Matched scores and persisted review evidence survive a repeated run; modified predictions are rejected.
