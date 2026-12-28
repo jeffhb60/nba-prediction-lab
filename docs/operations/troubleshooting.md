@@ -3,6 +3,7 @@
 | Symptom | Safe response |
 | --- | --- |
 | Windows git apply pauses or directory deletion fails | Close PyCharm and Explorer handles. Check git status and git apply --reverse --check before retrying. Do not discard local files or blindly reapply. |
+| Windows CI short-path mismatch (RUNNER~1 vs runneradmin) | Normalize the checkout root before relative path calculation; linked descendants remain forbidden. No artifact checksums or training code need changes. |
 | pytest WinError 6 in tuning progress output | Unified runner uses --capture=sys, also configured for direct pytest. Do not change checksummed tuning source just for stdout capture. |
 | Optional tests skipped | In a fresh or confirmed compatible test environment install missing requirements; full acceptance expects no offline skips. Do not sync over original model versions. |
 | Missing input/dependency | Use notebook dry run and verify existing prerequisites. Never auto-retrain or refresh a protected partition. |

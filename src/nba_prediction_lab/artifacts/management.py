@@ -44,6 +44,7 @@ def show(items):
 
 
 def _payload(root, items):
+    root = Path(root).resolve()
     for i in items:
         for path in files(root, i.path):
             rel = path.relative_to(root).as_posix()

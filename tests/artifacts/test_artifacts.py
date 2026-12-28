@@ -1,5 +1,6 @@
 """Synthetic artifact safety, checksums and archive recovery."""
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -15,6 +16,14 @@ class ArtifactTests(unittest.TestCase):
         t=TemporaryDirectory()
         self.addCleanup(t.cleanup)
         self.root=Path(t.name)
+        # Exercise an alternate root spelling on POSIX too. Windows CI can
+        # supply the equivalent short (8.3) spelling via TemporaryDirectory.
+        if os.name != "nt":
+            alias_dir=TemporaryDirectory()
+            self.addCleanup(alias_dir.cleanup)
+            alias=Path(alias_dir.name)/"checkout-alias"
+            alias.symlink_to(self.root,target_is_directory=True)
+            self.root=alias
         self.receipt=receipt_path(REGISTRY[21]).as_posix()
         self.rendered=rendered_path(REGISTRY[21]).as_posix()
         self.other=rendered_path(REGISTRY[7]).as_posix()
@@ -31,8 +40,11 @@ class ArtifactTests(unittest.TestCase):
             target.write_text(p,encoding="utf-8")
 
     def test_catalog_and_preview(self):
+        unknown=self.root/"artifacts/runs/unregistered"
+        unknown.mkdir(parents=True)
         paths={i.path for i in inventory(self.root)}
         self.assertIn(self.receipt,paths)
+        self.assertNotIn("artifacts/runs/unregistered",paths)
         self.assertNotIn(".secrets",paths)
         self.assertIsNone(m.clean(self.root,group="tuning"))
         self.assertTrue((self.root/self.receipt).exists())
@@ -84,3 +96,8 @@ class ArtifactTests(unittest.TestCase):
         for bad in ("../outside","/root","C:/outside","workspace/../outside","workspace\\outside"):
             with self.subTest(bad=bad),self.assertRaises(ValueError):
                 safe(self.root,bad)
+        if os.name != "nt":
+            linked=self.root/"workspace/linked-secret.json"
+            linked.symlink_to(self.root/".secrets")
+            with self.assertRaises(ValueError):
+                safe(self.root,"workspace/linked-secret.json")

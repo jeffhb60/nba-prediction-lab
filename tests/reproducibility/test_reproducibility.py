@@ -1,5 +1,6 @@
 """Tiny synthetic rebuilds, stable run identities, comparisons and protection gates."""
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -76,14 +77,23 @@ class ReproducibilityTests(unittest.TestCase):
     def test_isolated_workflow_and_report(self):
         import shutil
         source=self.a.root
+        if os.name != "nt":
+            alias_dir=TemporaryDirectory()
+            self.addCleanup(alias_dir.cleanup)
+            alias=Path(alias_dir.name)/"checkout-alias"
+            alias.symlink_to(source,target_is_directory=True)
+            source=alias
         for name in r.SOURCE_FILES:
             (source/name).write_text("fixture")
+        (source/"src").mkdir()
+        (source/"src/fixture.py").write_text("# synthetic source")
         (source/".secrets").write_text("not copied")
         raw="data/hub-v1/synthetic/manifest.json"
         (source/raw).parent.mkdir(parents=True)
         (source/raw).write_text("frozen")
         def simulate(checkout,*args):
-            self.assertTrue(checkout.is_relative_to(source/r.REBUILDS))
+            self.assertTrue(checkout.is_relative_to(source.resolve()/r.REBUILDS))
+            self.assertEqual((checkout/"src/fixture.py").read_text(),"# synthetic source")
             self.assertFalse((checkout/".secrets").exists())
             self.assertFalse((checkout/"data/holdout-v1").exists())
             if args[:2]==("notebooks","run"):

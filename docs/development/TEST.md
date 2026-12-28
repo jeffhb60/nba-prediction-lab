@@ -30,29 +30,29 @@ Synthetic archive, cleanup, restore, integrity and path-safety cases.
 
 Run this file: `uv run --no-sync python runner.py tests run --test test_artifacts.py`.
 
-Module dependencies: `import json`, `from pathlib import Path`, `from tempfile import TemporaryDirectory`, `import unittest`, `from nba_prediction_lab.artifacts import management as m`, `from nba_prediction_lab.artifacts.catalog import safe, inventory`, `from nba_prediction_lab.execution.registry import REGISTRY`, `from nba_prediction_lab.execution.engine import receipt_path, rendered_path`.
+Module dependencies: `import json`, `import os`, `from pathlib import Path`, `from tempfile import TemporaryDirectory`, `import unittest`, `from nba_prediction_lab.artifacts import management as m`, `from nba_prediction_lab.artifacts.catalog import safe, inventory`, `from nba_prediction_lab.execution.registry import REGISTRY`, `from nba_prediction_lab.execution.engine import receipt_path, rendered_path`.
 
 **ArtifactTests** — base: `unittest.TestCase`; class guard/patch: —.
-Class fixture: `t = TemporaryDirectory()`, `self.root = Path(t.name)`, `self.receipt = receipt_path(REGISTRY[21]).as_posix()`, `self.rendered = rendered_path(REGISTRY[21]).as_posix()`, `self.other = rendered_path(REGISTRY[7]).as_posix()`, `self.protected = ('data/holdout-v1/2025-26/labels.parquet', 'data/development-v1/predictors.parquet', 'artifacts/production/verified/model.jobli…`; [complete setup](../../tests/artifacts/test_artifacts.py#L14).
+Class fixture: `t = TemporaryDirectory()`, `self.root = Path(t.name)`, `self.receipt = receipt_path(REGISTRY[21]).as_posix()`, `self.rendered = rendered_path(REGISTRY[21]).as_posix()`, `self.other = rendered_path(REGISTRY[7]).as_posix()`, `self.protected = ('data/holdout-v1/2025-26/labels.parquet', 'data/development-v1/predictors.parquet', 'artifacts/production/verified/model.jobli…`, `alias_dir = TemporaryDirectory()`; [complete setup](../../tests/artifacts/test_artifacts.py#L15).
 
-- [`ArtifactTests::test_catalog_and_preview`](../../tests/artifacts/test_artifacts.py#L33) — Catalog and preview.
+- [`ArtifactTests::test_catalog_and_preview`](../../tests/artifacts/test_artifacts.py#L42) — Catalog and preview.
   - Inputs/setup: Class/module fixture or direct call.
-  - Expected behavior: `self.assertIn(self.receipt, paths)`, `self.assertNotIn('.secrets', paths)`, `self.assertIsNone(m.clean(self.root, group='tuning'))`, `self.assertTrue((self.root / self.receipt).exists())`, `self.assertFalse((self.root / m.ARCHIVES).exists())`.
-- [`ArtifactTests::test_clean_archive_restore_and_protected`](../../tests/artifacts/test_artifacts.py#L41) — Clean archive restore and protected.
+  - Expected behavior: `self.assertIn(self.receipt, paths)`, `self.assertNotIn('artifacts/runs/unregistered', paths)`, `self.assertNotIn('.secrets', paths)`, `self.assertIsNone(m.clean(self.root, group='tuning'))`, `self.assertTrue((self.root / self.receipt).exists())`; 1 further assertion(s) in source.
+- [`ArtifactTests::test_clean_archive_restore_and_protected`](../../tests/artifacts/test_artifacts.py#L53) — Clean archive restore and protected.
   - Inputs/setup: `name = m.clean(self.root, group='tuning', confirm='CLEAN')`, `(_, rows) = m.verify_archive(self.root, name)`.
   - Expected behavior: `self.assertFalse((self.root / self.receipt).exists())`, `self.assertFalse((self.root / self.rendered).exists())`, `self.assertTrue((self.root / self.other).exists())`, `self.assertEqual({r['path'] for r in rows}, {self.receipt, self.rendered})`, `self.assertEqual((self.root / self.rendered).read_text(), self.rendered)`; 1 further assertion(s) in source.
-- [`ArtifactTests::test_temporary_level_and_all`](../../tests/artifacts/test_artifacts.py#L55) — Temporary level and all.
+- [`ArtifactTests::test_temporary_level_and_all`](../../tests/artifacts/test_artifacts.py#L67) — Temporary level and all.
   - Inputs/setup: Class/module fixture or direct call.
   - Expected behavior: `self.assertFalse((self.root / self.receipt).exists())`, `self.assertTrue((self.root / self.rendered).exists())`, `self.assertFalse((self.root / self.other).exists())`, `self.assertTrue(all(((self.root / p).exists() for p in self.protected)))`.
-- [`ArtifactTests::test_archive_copy_and_tamper`](../../tests/artifacts/test_artifacts.py#L63) — Archive copy and tamper.
+- [`ArtifactTests::test_archive_copy_and_tamper`](../../tests/artifacts/test_artifacts.py#L75) — Archive copy and tamper.
   - Inputs/setup: `name = m.archive(self.root, group='tuning', apply=True)`, `(folder, rows) = m.verify_archive(self.root, name)`.
   - Expected behavior: `self.assertTrue((self.root / 'results/local/tuning/linear.json').exists())`, `self.assertTrue(any((r['payload'] == 'payload/results/development/tuning/linear.json' for r in rows)))`, `self.assertTrue(all((not r['path'].startswith('data/holdout') for r in rows)))`, `self.assertRaises(ValueError) when m.verify_archive(self.root, name)`.
-- [`ArtifactTests::test_restore_conflict_and_lock`](../../tests/artifacts/test_artifacts.py#L73) — Restore conflict and lock.
+- [`ArtifactTests::test_restore_conflict_and_lock`](../../tests/artifacts/test_artifacts.py#L85) — Restore conflict and lock.
   - Inputs/setup: `name = m.clean(self.root, group='tuning', confirm='CLEAN')`, `m.writer(self.root)`.
   - Expected behavior: `self.assertEqual((self.root / self.rendered).read_text(), 'new version')`, `self.assertRaises(ValueError) when m.restore(self.root, name=name, confirm='RESTORE')`, `self.assertRaises(FileExistsError) when m.clean(self.root, confirm='CLEAN')`.
-- [`ArtifactTests::test_unsafe_paths`](../../tests/artifacts/test_artifacts.py#L83) — Unsafe paths.
+- [`ArtifactTests::test_unsafe_paths`](../../tests/artifacts/test_artifacts.py#L95) — Unsafe paths.
   - Inputs/setup: `self.subTest(bad=bad)`.
-  - Expected behavior: `self.assertRaises(ValueError) when safe(self.root, bad)`.
+  - Expected behavior: `self.assertRaises(ValueError) when safe(self.root, bad)`, `self.assertRaises(ValueError) when safe(self.root, 'workspace/linked-secret.json')`.
 
 ## Data
 
@@ -764,26 +764,26 @@ Synthetic isolated workflow and comparison; no historical training.
 
 Run this file: `uv run --no-sync python runner.py tests run --test test_reproducibility.py`.
 
-Module dependencies: `import json`, `from pathlib import Path`, `from tempfile import TemporaryDirectory`, `from unittest.mock import patch`, `import unittest`, `from tests import fixtures`, `from nba_prediction_lab.reproducibility import rebuild as r`, `from nba_prediction_lab.reproducibility.compare import compare, read, run_inventory`, `from nba_prediction_lab.execution.engine import file_hash`.
+Module dependencies: `import json`, `import os`, `from pathlib import Path`, `from tempfile import TemporaryDirectory`, `from unittest.mock import patch`, `import unittest`, `from tests import fixtures`, `from nba_prediction_lab.reproducibility import rebuild as r`, `from nba_prediction_lab.reproducibility.compare import compare, read, run_inventory`, `from nba_prediction_lab.execution.engine import file_hash`.
 
 **ReproducibilityTests** — base: `unittest.TestCase`; class guard/patch: `unittest.skipUnless(fixtures.READY, 'Install requirements-modeling.txt')`.
-Class fixture: `self.a = fixtures.ExperimentFixture()`, `self.b = fixtures.ExperimentFixture()`, `meta = lab.read(manifest)`, `meta['timing_audit'] = 'synthetic'`, `audit = lab.read(f.audit)`, `audit['dataset_manifest_sha256'] = lab.digest(manifest)`, `key = lab.register('fixture', *f.fit(), root=f.root)`; [complete setup](../../tests/reproducibility/test_reproducibility.py#L16).
+Class fixture: `self.a = fixtures.ExperimentFixture()`, `self.b = fixtures.ExperimentFixture()`, `meta = lab.read(manifest)`, `meta['timing_audit'] = 'synthetic'`, `audit = lab.read(f.audit)`, `audit['dataset_manifest_sha256'] = lab.digest(manifest)`, `key = lab.register('fixture', *f.fit(), root=f.root)`; [complete setup](../../tests/reproducibility/test_reproducibility.py#L17).
 
-- [`ReproducibilityTests::test_fresh_ids_equivalent`](../../tests/reproducibility/test_reproducibility.py#L37) — Fresh ids equivalent.
+- [`ReproducibilityTests::test_fresh_ids_equivalent`](../../tests/reproducibility/test_reproducibility.py#L38) — Fresh ids equivalent.
   - Inputs/setup: `(a, b) = (run_inventory(self.a.root), run_inventory(self.b.root))`, `report = compare(self.a.root, self.b.root)`.
   - Expected behavior: `self.assertNotEqual(next(iter(a.values()))[0][0], next(iter(b.values()))[0][0])`, `self.assertEqual(report['status'], 'PASS')`, `self.assertEqual(report['counts'], {'features': 1, 'labels': 1, 'runs': 1, 'selection': 1})`.
-- [`ReproducibilityTests::test_prediction_and_selection_difference`](../../tests/reproducibility/test_reproducibility.py#L44) — Prediction and selection difference.
+- [`ReproducibilityTests::test_prediction_and_selection_difference`](../../tests/reproducibility/test_reproducibility.py#L45) — Prediction and selection difference.
   - Inputs/setup: `rows = run_inventory(self.b.root)`, `frame = pd.read_parquet(self.b.root / path)`, `frame.iloc[0, frame.columns.get_loc('prediction')] = 0.8`.
   - Expected behavior: `self.assertEqual(report['status'], 'FAIL')`, `self.assertEqual(report['counts']['runs'], 0)`, `self.assertEqual(report['counts']['selection'], 0)`.
-- [`ReproducibilityTests::test_exact_label_difference`](../../tests/reproducibility/test_reproducibility.py#L62) — Exact label difference.
+- [`ReproducibilityTests::test_exact_label_difference`](../../tests/reproducibility/test_reproducibility.py#L63) — Exact label difference.
   - Inputs/setup: `frame = pd.read_parquet(p)`.
   - Expected behavior: `self.assertEqual(compare(self.a.root, self.b.root)['counts']['labels'], 0)`.
-- [`ReproducibilityTests::test_preview_and_training_gate`](../../tests/reproducibility/test_reproducibility.py#L70) — Preview and training gate.
+- [`ReproducibilityTests::test_preview_and_training_gate`](../../tests/reproducibility/test_reproducibility.py#L71) — Preview and training gate.
   - Inputs/setup: Class/module fixture or direct call.
   - Expected behavior: `self.assertIsNone(r.rebuild(self.a.root))`, `self.assertFalse((self.a.root / r.REBUILDS).exists())`, `self.assertRaises(PermissionError) when r.rebuild(self.a.root, execute=True)`.
-- [`ReproducibilityTests::test_isolated_workflow_and_report`](../../tests/reproducibility/test_reproducibility.py#L76) — Isolated workflow and report.
+- [`ReproducibilityTests::test_isolated_workflow_and_report`](../../tests/reproducibility/test_reproducibility.py#L77) — Isolated workflow and report.
   - Inputs/setup: `raw = 'data/hub-v1/synthetic/manifest.json'`, `patch.object(r, 'frozen_inputs', return_value=[raw])`, `patch('nba_prediction_lab.evaluation.holdout_replay.selected')`.
-  - Expected behavior: `self.assertEqual(result['status'], 'PASS')`, `self.assertTrue((source / f'results/reproducibility/{name}.json').exists())`, `self.assertTrue(checkout.is_relative_to(source / r.REBUILDS))`, `self.assertFalse((checkout / '.secrets').exists())`, `self.assertFalse((checkout / 'data/holdout-v1').exists())`; 2 further assertion(s) in source.
+  - Expected behavior: `self.assertEqual(result['status'], 'PASS')`, `self.assertTrue((source / f'results/reproducibility/{name}.json').exists())`, `self.assertTrue(checkout.is_relative_to(source.resolve() / r.REBUILDS))`, `self.assertEqual((checkout / 'src/fixture.py').read_text(), '# synthetic source')`, `self.assertFalse((checkout / '.secrets').exists())`; 3 further assertion(s) in source.
 
 ## Research
 

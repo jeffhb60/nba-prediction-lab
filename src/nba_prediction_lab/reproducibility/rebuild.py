@@ -67,6 +67,7 @@ def checked_copy(source_root, target_root, relative):
 
 
 def snapshot(root, folder):
+    root=Path(root).resolve()
     checkout, reference = folder/"checkout",folder/"reference"
     checkout.mkdir(parents=True)
     reference.mkdir()
@@ -119,6 +120,7 @@ def rebuild(root=ROOT, *, execute=False, allow_training=False, cached=False):
         return None
     if not allow_training:
         raise PermissionError("Rebuild requires --allow-training")
+    root=Path(root).resolve()
     name=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")+"-"+uuid4().hex[:12]
     folder=safe(root,REBUILDS+"/"+name)
     with writer(root):

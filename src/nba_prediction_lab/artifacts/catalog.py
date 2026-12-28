@@ -36,6 +36,9 @@ def safe(root, relative):
 
 
 def files(root, relative):
+    # safe() returns paths under the resolved root. Compare against that
+    # same spelling, including Windows short (8.3) directory aliases.
+    root = Path(root).resolve()
     path = safe(root, relative)
     if path.is_file():
         yield path
@@ -60,6 +63,7 @@ def model_group(row):
 
 def inventory(root):
     """Only enumerate explicit legacy paths, never credentials or unknown directories."""
+    root = Path(root).resolve()
     result = []
     fixed = (
         ("data/hub-v1", "data/raw/hub-v1", "data", "frozen"),
