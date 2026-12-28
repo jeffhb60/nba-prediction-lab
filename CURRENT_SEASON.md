@@ -1,0 +1,69 @@
+# Phase 3.8 · Current-season replay and review
+
+Use the same local environment and verified Phase 3.7 candidate. Start the Docker
+Hub and refresh its current season before running this delivery.
+
+```powershell
+uv run --no-sync python run_current_season.py
+```
+
+The runner captures three read-only exports from the local Hub and executes
+notebooks 37–39. Source snapshots, per-run outputs, and executed notebooks are
+ignored by Git. Repeat on an existing snapshot with `--cached`, or resume
+Notebook 38 or 39 with `--start 38` or `--start 39`.
+
+## Data and time boundaries
+
+- Require the operational regular-team-games, team-features and regular-player-games
+  exports. Reconstruct canonical game and box views from paired team logs
+  using native columns and payload_json (including OREB). Reject missing or
+  invalid required statistics. No historical-only endpoint or database connection is required.
+- Use past NBA calendar days only (America/New_York, strictly before the
+  snapshot start date). Reconcile native and canonical identifiers, paired scores
+  and player/feature game coverage. Reconstruct pregame features independently
+  from raw team statistics and player logs and verify prior-date rolling windows.
+  Both game and box views derive from one native team source, so this is not
+  independent final-score verification. Fail on disagreements.
+- Reuse the reviewed MATCHUP home/away resolver, including the neutral-site exception. Neutral-site flags are audited but
+  excluded from the frozen predictors as before.
+- Forecast all games on a date before updating any history. Advance a copy of
+  the saved rating and history state; never modify or fit the candidate.
+- Historical source publication times and full schedule completeness cannot be
+  guaranteed from completed-game exports alone. All forecasts here are
+  retrospective, even if their inputs were reconstructed chronologically.
+
+## Reports
+
+| Notebook | Report in results/local |
+|---|---|
+| 37 Current Season Replay | 37_current_season_replay.json |
+| 38 Current Season Evaluation | 38_current_season_evaluation.json |
+| 39 Current Season Drift | 39_current_season_drift.json |
+
+Each report has a matching run ID. Immutable replay inputs and outputs live
+under data/current-season-v1/ and results/current-season/2026-27/<run-id>/.
+The replay saves the predictions, audited predictors, and advanced history
+as separate artifacts. The original production registry and research results
+remain unchanged. The runner saves rendered notebooks in results/local/executed/.
+
+## Decision policy
+
+- Keep the original thresholds and margin exception from Phase 3.6. Compare
+  current metrics to original holdout predecessor metrics over approximately
+  matched elapsed season days, and to the full holdout. This comparison
+  includes changes in both model and season.
+- Report accuracy, log loss, Brier, AUC, calibration, regression MAE/RMSE/bias,
+  coverage, projected scores, and paired weekly-block confidence intervals
+  when the sample is sufficient. Compare early (0–9), transition (10–19),
+  and established (20+) games. Report monthly and team metrics.
+- Review thresholds are 200 games and eight observed calendar weeks, absolute
+  standardized predictor mean shift of 0.5, missing-rate change of 10
+  percentage points, log loss deterioration of 0.03 or MAE deterioration of
+  one point; these are practical screening rules. Report 28-day error trends,
+  favorite margin bias and 20+ point outcome frequency.
+- INVESTIGATE, INSUFFICIENT_SAMPLE, REVIEW_FEATURE_DRIFT and
+  READY_FOR_PROSPECTIVE_REVIEW all require human review. None activates or
+  retrains models. Verify full schedule, tipoff times and a refreshed history
+  before enabling a real prediction ledger. Only predictions recorded before
+  tipoff count as prospective. Preserve the original 2025–26 holdout and
+  keep future deployment and training separate.

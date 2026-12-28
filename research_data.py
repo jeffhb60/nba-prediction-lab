@@ -60,6 +60,16 @@ class Hub:
             path += "&game_type=regular_season"
         return self._download(path, table, season)
 
+    def live_replay_export(self, table, season):
+        """Explicit read-only scope for the current-season evaluation."""
+        if (season != "2026-27" or table not in ("team-features",
+                "regular-player-games", "regular-team-games") or table not in self.schemas):
+            raise CheckError("Unsupported current-season replay scope")
+        path = f"/v1/datasets/{table}/export?format=parquet&season={season}"
+        if table == "team-features":
+            path += "&game_type=regular_season"
+        return self._download(path, table, season)
+
     def _download(self, path, table, season):
         with closing(HTTPSConnection("localhost", 8443, context=self.context, timeout=90)) as conn:
             conn.request("GET", path, headers={"X-API-Key": self._key})
@@ -79,8 +89,9 @@ class Hub:
         return bool(rows)
 
 
-def audit(games, features, season, *, holdout=False):
-    if season not in (("2025-26",) if holdout else SEASONS) or games.empty or features.empty:
+def audit(games, features, season, *, holdout=False, live=False):
+    allowed = ("2026-27",) if live else ("2025-26",) if holdout else SEASONS
+    if (holdout and live) or season not in allowed or games.empty or features.empty:
         raise CheckError(f"{season} missing or outside scope")
     for frame, col, value in [(games, "season_id", f"nba:season:{season}"),
                               (features, "season", season),
