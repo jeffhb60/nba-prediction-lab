@@ -1,6 +1,46 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — release candidate (pending final acceptance)
+
+**Phase 3 — Audited model research and reproducible local application**
+
+### Research and evaluation
+
+- Added chronological classification and point-regression baselines, training
+  windows, cold-start priors, forest and boosted families, nested grid/TPE tuning,
+  complementary ensembles, calibration, robustness, frozen selection and team
+  score simulation.
+- Evaluated the independent 1,230-game 2025–26 holdout with the pinned champions
+  and challengers. Win and total passed all original limits. Margin MAE was
+  11.2888 against 11.25; official status remains INVESTIGATE, with conditional
+  margin monitoring and no changed thresholds or selection.
+- Refitted seven frozen components through 2025–26 and verified the local
+  production candidate at five synthetic routing boundaries. No activation.
+- Replayed 457 completed 2026–27 games through December 25. Retrospective
+  monitoring remains INVESTIGATE; zero prospective predictions and no
+  deployment approval.
+
+### Architecture and reproducibility
+
+- Phase 3.9A: modular src package, 40 grouped notebooks (00–39), authoritative
+  registry, unified runner, cached execution, dependency checks and explicit
+  authorization. Legacy import aliases preserve trusted saved model loading.
+- Phase 3.9B: pytest/unittest domain profiles, live opt-in, checksummed archives,
+  archive-first cleanup, recovery and isolated development equivalence checks.
+  Historical physical paths, exact selection pins and model metadata remain
+  unchanged. The user-reported local rebuild compared 116 runs successfully,
+  without retesting the holdout.
+- Phase 3.9C: consolidated architecture, data, models, research, evaluation,
+  operations and development documentation; every notebook and test cataloged.
+  Updated packaging metadata, test dependencies, offline CI and Docker test
+  context. Final local acceptance and merge remain release gates.
+
+### Boundaries
+
+- Preserve exact model environment and private historical artifacts; do not
+  sync over a verified environment. The lightweight lockfile is not a full
+  model lock. No live API, prospective ledger, cloud deployment, automated
+  retraining or model promotion. Phase 4 remains future work.
 
 ## 0.2.0 — 2026-12-26
 

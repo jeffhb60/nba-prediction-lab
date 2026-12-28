@@ -109,9 +109,7 @@ ipython_config.py
 # =============================================================================
 # Generated experiment results
 # =============================================================================
-/results/*
-!/results/model_results.json
-!/results/README.md
+/results/
 
 # =============================================================================
 # Machine learning artifacts
@@ -181,4 +179,7 @@ Desktop.ini
 # Configuration files
 # Database migrations
 # Architecture decision records
-# Sanitized master model results registry
+# All generated model results remain private
+
+# Unified local execution state
+/workspace/
