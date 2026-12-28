@@ -1,0 +1,2 @@
+# Testing-only dependency; install without syncing the frozen model environment.
+pytest>=8.3,<9

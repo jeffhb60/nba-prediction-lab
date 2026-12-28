@@ -16,3 +16,12 @@ py-modules = ["boost_suite", "check_hub", "cold_start", "current_season", "elo_b
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-ra"
+markers = [
+    "live: explicit authenticated local Data Hub integration",
+    "computational: explicit expensive real-data rebuild",
+]

@@ -25,6 +25,12 @@ See [the migration and acceptance guide](docs/development/PHASE_3_9A.md).
 Use `uv run --no-sync python runner.py notebooks list` for the catalog;
 use `--dry-run` before any batch. Preserve your existing modeling environment.
 
+## Phase 3.9B · Tests and reproducibility
+
+See [the testing, artifact management and reproducibility guide](docs/development/PHASE_3_9B.md).
+Use `uv run --no-sync python runner.py tests run --all` after installing
+`requirements-testing.txt`; preview artifact cleanup and rebuilds before executing them.
+
 ## Experiment sequence
 
 1. Verify the local connection and historical contracts.

@@ -51,13 +51,20 @@ def interactive():
         return 2
     while True:
         print("\nNBA Prediction Lab\n1. List notebooks\n2. Plan notebook run\n3. Run notebooks\n"
-              "4. Holdout preflight (development only)\n0. Exit")
+              "4. Holdout preflight (development only)\n5. Run offline tests\n6. List artifacts\n7. Preview isolated rebuild\n0. Exit")
         try:
             option = input("Selection: ").strip()
             if option == "0":
                 return 0
             if option == "1":
                 main(["notebooks", "list"])
+            elif option == "5":
+                profile = input("Profile (quick/standard/full): ").strip() or "standard"
+                main(["tests", "run", "--profile", profile])
+            elif option == "6":
+                main(["artifacts", "list"])
+            elif option == "7":
+                main(["rebuild", "--all", "--cached"])
             elif option == "4":
                 main(["holdout", "preflight"])
             elif option in {"2", "3"}:
@@ -107,12 +114,87 @@ def main(argv=None):
     models = commands.add_parser("models")
     models.add_argument("action", choices=["verify"])
     models.add_argument("--production-only", action="store_true")
+    from nba_prediction_lab.execution import testing
+    tests = commands.add_parser("tests")
+    tests.add_argument("action", choices=["run"])
+    tests.add_argument("--group", choices=testing.GROUPS)
+    tests.add_argument("--test", help="File or file::Class::method")
+    tests.add_argument("--all", action="store_true", help="Complete offline suite")
+    tests.add_argument("--profile", choices=["quick","standard","full"], default="standard")
+    tests.add_argument("--backend", choices=["pytest","unittest"], default="pytest")
+    tests.add_argument("--live", action="store_true", help="Opt in to authenticated local Hub check")
+    tests.add_argument("--dry-run", action="store_true")
+    artifacts = commands.add_parser("artifacts")
+    artifact_actions = artifacts.add_subparsers(dest="action", required=True)
+    groups = ("data","registry","baseline","baselines","experiments","advanced_models","tuning",
+              "ensemble","selection","exploration","features","holdout","production","monitoring","legacy",
+              "reproducibility")
+    for action in ("list","archive","clean"):
+        item = artifact_actions.add_parser(action)
+        scope = item.add_mutually_exclusive_group(required=action=="clean")
+        scope.add_argument("--group",choices=groups)
+        scope.add_argument("--all",action="store_true")
+        if action=="archive":
+            item.add_argument("--apply",action="store_true")
+            item.add_argument("--dry-run",action="store_true")
+        elif action=="clean":
+            item.add_argument("--level",choices=["temporary","generated"],default="generated")
+            item.add_argument("--confirm",choices=["CLEAN"])
+            item.add_argument("--dry-run",action="store_true")
+    verify = artifact_actions.add_parser("verify")
+    verify.add_argument("--archive-id")
+    restore = artifact_actions.add_parser("restore")
+    restore.add_argument("archive_id")
+    restore.add_argument("--confirm",choices=["RESTORE"])
+    restore.add_argument("--dry-run",action="store_true")
+    rebuild = commands.add_parser("rebuild")
+    rebuild.add_argument("--all",action="store_true",required=True)
+    rebuild.add_argument("--cached",action="store_true",help="Use frozen local development cache and valid notebook receipts")
+    rebuild.add_argument("--execute",action="store_true",help="Actually run the isolated rebuild")
+    rebuild.add_argument("--allow-training",action="store_true")
+    rebuild.add_argument("--dry-run",action="store_true")
+    reproduce = commands.add_parser("reproduce")
+    reproduce.add_argument("--all",action="store_true",required=True)
+    reproduce.add_argument("--run-id")
     worker = commands.add_parser("_execute", help=argparse.SUPPRESS)
     worker.add_argument("number", type=int, choices=REGISTRY)
     permissions(worker)
     args = parser.parse_args(argv)
     try:
         validate_registry()
+        if args.command == "tests":
+            return testing.run_tests(ROOT, profile=args.profile, group=args.group,
+                test=args.test, all_tests=args.all, live=args.live, backend=args.backend, dry_run=args.dry_run)
+        if args.command == "artifacts":
+            from nba_prediction_lab.artifacts import management as manager
+            if args.action == "list":
+                manager.show([i for i in manager.inventory(ROOT) if manager.belongs(i,args.group)])
+            elif args.action == "archive":
+                manager.archive(ROOT, group=args.group, apply=args.apply and not args.dry_run)
+            elif args.action == "clean":
+                manager.clean(ROOT, group=args.group,level=args.level,
+                              confirm=None if args.dry_run else args.confirm)
+            elif args.action == "restore":
+                manager.restore(ROOT,name=args.archive_id,confirm=None if args.dry_run else args.confirm)
+            elif args.archive_id:
+                _,rows=manager.verify_archive(ROOT,args.archive_id)
+                print(f"Verified {len(rows)} archived payloads")
+            else:
+                from nba_prediction_lab.execution.verification import verify_models
+                from nba_prediction_lab.research import experiments
+                from nba_prediction_lab.evaluation.holdout_replay import preflight
+                verify_models(ROOT)
+                experiments.development(ROOT)
+                preflight(ROOT)
+                print("Verified development export, research/production models and frozen selection without holdout access.")
+            return 0
+        if args.command == "rebuild":
+            from nba_prediction_lab.reproducibility.rebuild import rebuild as build
+            build(ROOT,execute=args.execute and not args.dry_run,cached=args.cached,allow_training=args.allow_training)
+            return 0
+        if args.command == "reproduce":
+            from nba_prediction_lab.reproducibility.rebuild import reproduce as compare
+            return 0 if compare(ROOT,run_id=args.run_id)["status"]=="PASS" else 1
         if args.command == "models":
             from nba_prediction_lab.execution.verification import verify_models
             verify_models(ROOT, production_only=args.production_only)
