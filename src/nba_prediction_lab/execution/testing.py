@@ -8,7 +8,7 @@ import sys
 from nba_prediction_lab.shared.paths import ROOT
 
 GROUPS = ("data", "features", "models", "research", "evaluation", "production",
-          "monitoring", "execution", "artifacts", "reproducibility", "live")
+          "monitoring", "operational", "execution", "artifacts", "reproducibility", "live")
 QUICK = ("test_config.py", "test_hub.py", "test_dataset.py", "test_features.py",
          "test_execution_architecture.py", "test_artifacts.py", "test_reproducibility.py")
 OPTIONAL_HEAVY = ("test_boost_suite.py", "test_delivery_a.py")

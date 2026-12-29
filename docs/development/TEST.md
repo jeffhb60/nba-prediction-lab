@@ -1,13 +1,14 @@
 # TEST — complete test catalog
 
 Every test below is mapped to its source method, fixture setup, dependencies and behavior. The assertions are compact excerpts of the actual test, rather than claims of real historical evaluation.
-Run commands from the checkout root; full offline suite contains 182 tests in 34 files, with one separate live test.
+Run commands from the checkout root; full offline suite contains 200 tests in 35 files, with one separate live test.
 
 ```powershell
 uv run --no-sync python runner.py tests run --profile quick
 uv run --no-sync python runner.py tests run --profile standard
 uv run --no-sync python runner.py tests run --all
 uv run --no-sync python runner.py tests run --group features
+uv run --no-sync python runner.py tests run --group operational
 uv run --no-sync python runner.py tests run --test test_artifacts.py::ArtifactTests::test_unsafe_paths
 uv run --no-sync python runner.py tests run --all --backend unittest
 ```
@@ -963,3 +964,30 @@ Class fixture: Inherited setup; see base fixture.
 - [`AdvancedStudyTests::test_no_automatic_promotion_and_negative_result_accepted`](../../tests/research/test_advanced_study.py#L90) — No automatic promotion and negative result accepted. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
 - [`AdvancedStudyTests::test_synthetic_feature_fit_and_serialization`](../../tests/research/test_advanced_study.py#L97) — Synthetic feature fit and serialization. Synthetic fixtures only; checks the assertions and rejected invalid cases in the linked source.
 - [`AdvancedStudyTests::test_review_persists_matched_scores_and_refuses_tamper`](../../tests/research/test_advanced_study.py#L125) — Matched scores and persisted review evidence survive a repeated run; modified predictions are rejected.
+
+## Operational forecasting
+
+Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary private SQLite and source objects. No training or live API requests.
+
+### [test_operational_forecasting.py](../../tests/operational/test_operational_forecasting.py)
+
+- [`ContractTests::test_hub_availability_blocks_without_schedule`](../../tests/operational/test_operational_forecasting.py#L52) — Hub availability blocks without schedule. Offline synthetic or mocked fixtures only.
+- [`ContractTests::test_schedule_requires_complete_fresh_utc_unique_and_valid_optional_actual_start`](../../tests/operational/test_operational_forecasting.py#L62) — Schedule requires complete fresh utc unique and valid optional actual start. Offline synthetic or mocked fixtures only.
+- [`ContractTests::test_upcoming_today_only_safe_lead_and_no_neutral_or_postponed`](../../tests/operational/test_operational_forecasting.py#L82) — Upcoming today only safe lead and no neutral or postponed. Offline synthetic or mocked fixtures only.
+- [`LedgerTests::test_prediction_is_immutable_and_repeated_quote_is_idempotent`](../../tests/operational/test_operational_forecasting.py#L120) — Prediction is immutable and repeated quote is idempotent. Offline synthetic or mocked fixtures only.
+- [`LedgerTests::test_write_rechecks_actual_clock_and_rolls_back_expired_slate`](../../tests/operational/test_operational_forecasting.py#L132) — Write rechecks actual clock and rolls back expired slate. Offline synthetic or mocked fixtures only.
+- [`LedgerTests::test_reconciliation_revisions_metrics_and_no_duplicates`](../../tests/operational/test_operational_forecasting.py#L143) — Reconciliation revisions metrics and no duplicates. Offline synthetic or mocked fixtures only.
+- [`LedgerTests::test_postponement_reschedule_and_actual_early_start_excluded`](../../tests/operational/test_operational_forecasting.py#L162) — Postponement reschedule and actual early start excluded. Offline synthetic or mocked fixtures only.
+- [`LedgerTests::test_schedule_only_scores_separately_and_later_actual_evidence_reclassifies`](../../tests/operational/test_operational_forecasting.py#L172) — Schedule only scores separately and later actual evidence reclassifies. Offline synthetic or mocked fixtures only.
+- [`LedgerTests::test_late_quote_excluded_even_if_actual_start_is_missing_or_delayed`](../../tests/operational/test_operational_forecasting.py#L197) — Late quote excluded even if actual start is missing or delayed. Offline synthetic or mocked fixtures only.
+- [`LedgerTests::test_no_retrospective_rows_enter_performance`](../../tests/operational/test_operational_forecasting.py#L208) — No retrospective rows enter performance. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_future_design_matches_independently_audited_held_back_day`](../../tests/operational/test_operational_forecasting.py#L239) — Future design matches independently audited held back day. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_current_day_changes_cannot_enter_predictors`](../../tests/operational/test_operational_forecasting.py#L248) — Current day changes cannot enter predictors. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_missing_schedule_history_and_mismatched_score_block`](../../tests/operational/test_operational_forecasting.py#L259) — Missing schedule history and mismatched score block. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_mocked_operational_cycle_writes_once_and_no_model_mutation`](../../tests/operational/test_operational_forecasting.py#L270) — Mocked operational cycle writes once and no model mutation. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_missing_schedule_blocks_before_candidate_and_records_status`](../../tests/operational/test_operational_forecasting.py#L290) — Missing schedule blocks before candidate and records status. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_inconsistent_today_exports_do_not_change_prior_history`](../../tests/operational/test_operational_forecasting.py#L302) — Inconsistent today exports do not change prior history. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_changed_tipoff_during_inference_does_not_get_old_quote`](../../tests/operational/test_operational_forecasting.py#L310) — Changed tipoff during inference does not get old quote. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_private_source_archive_detects_mutation`](../../tests/operational/test_operational_forecasting.py#L327) — Private source archive detects mutation. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_schedule_reader_uses_explicit_hub_export_and_checks_schema`](../../tests/operational/test_operational_forecasting.py#L337) — Schedule reader uses explicit hub export and checks schema. Offline synthetic or mocked fixtures only.
+- [`FeatureCycleTests::test_verify_receipt_and_source_object_tamper`](../../tests/operational/test_operational_forecasting.py#L353) — Verify receipt and source object tamper. Offline synthetic or mocked fixtures only.
