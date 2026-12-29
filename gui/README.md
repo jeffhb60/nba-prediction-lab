@@ -1,4 +1,4 @@
-# NBA Prediction Lab GUI — Phase 5A
+# NBA Prediction Lab GUI — Phase 5A/5B
 
 Local-only, database-free development interface. This is not a production
 forecasting service or evidence of model performance. All demo game IDs and
@@ -132,8 +132,9 @@ uv run --project gui --locked python -m nba_lab_gui
 Remove-Item Env:NBA_LAB_DATA_PROVIDER
 ```
 
-Phase 5B adds prediction history, longitudinal analytics, drift monitoring
-and registry workflows; Phase 5C handles deployment and live integration
+Phase 5B implements prediction history, longitudinal analytics, descriptive drift
+monitoring and registry rehearsal. See [Phase 5B](../docs/development/PHASE_5B.md).
+Phase 5C handles deployment and live integration
 readiness. No automatic scheduling, provider access, activation or
 retraining is enabled. Keep Phase 5 changes separate from Phase 4;
 only the GUI subtree and Phase 5 documentation are introduced here.

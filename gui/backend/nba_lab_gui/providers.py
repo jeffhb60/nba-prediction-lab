@@ -5,6 +5,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from .contracts import Forecast, Game, Matchup, PlayerForm, Snapshot, Team, TeamForm
+from .demo_history import MODELS, generate_history
 
 Scenario = Literal["normal", "stale", "unavailable", "missing-model", "empty"]
 ET = ZoneInfo("America/New_York")
@@ -72,6 +73,7 @@ class SyntheticProvider:
                     actual_start_utc=start+timedelta(minutes=7) if status=="final" and i%2==0 else None,
                     status=status, home=home, away=away, home_score=hs, away_score=aws, forecast=forecast))
         self.games = tuple(games)
+        self._history = generate_history(day, seed, TEAM_LIST, self.forms, self.games, ET) if scenario == "normal" else ()
         # Fictional rotation players, deliberately not real player identities.
         player_rng = random.Random(seed + 7000)
         self.players = {
@@ -85,6 +87,12 @@ class SyntheticProvider:
                 for i in range(5))
             for team in TEAM_LIST
         }
+
+    def analytics_history(self):
+        return self._history
+
+    def analytics_models(self):
+        return MODELS if self.scenario == "normal" else ()
 
     def snapshot(self) -> Snapshot:
         status = "unavailable" if self.scenario == "unavailable" else "stale" if self.scenario == "stale" else "ready"
@@ -123,3 +131,9 @@ class UnavailableLiveProvider:
 
     def matchup(self, game_id: str) -> None:
         return None
+
+    def analytics_history(self):
+        return ()
+
+    def analytics_models(self):
+        return ()

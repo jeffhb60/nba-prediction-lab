@@ -2,7 +2,7 @@ import type { Game, Snapshot } from "./contracts";
 export const fullName = (t: Game["home"]) => t.city + " " + t.name;
 export const percent = (p: number) => Math.round(p * 100) + "%";
 export const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(1);
-export const gameTime = (g: Game) =>
+export const gameTime = (g: Pick<Game, "scheduled_start_utc">) =>
   new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     hour: "numeric",

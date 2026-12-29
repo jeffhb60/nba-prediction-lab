@@ -1,14 +1,17 @@
 """Same-origin, loopback-only demo HTTP service. No automatic live connections."""
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from typing import Literal
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .auth import Account, Sessions
-from .contracts import DataProvider, Matchup, Snapshot
+from .contracts import DataProvider, HistoryReport, Matchup, PerformanceReport, RegistryReport, Snapshot
+from .analytics import history, performance
+from .registry import RegistryAction, RegistryConflict, RegistryPreview
 
 COOKIE = "nba_lab_demo_session"
 
@@ -24,6 +27,7 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
     app = FastAPI(title="NBA Lab GUI", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     sessions = Sessions(accounts, ttl)
+    registry = RegistryPreview(provider)
     origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
 
     @app.middleware("http")
@@ -84,6 +88,29 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
         if result is None:
             raise HTTPException(status_code=404, detail="Matchup unavailable")
         return result
+
+    @app.get("/api/v1/history", response_model=HistoryReport)
+    def history_report(days: int = Query(28, ge=7, le=56), _: Account = Depends(current)):
+        return history(provider, days)
+
+    @app.get("/api/v1/performance", response_model=PerformanceReport)
+    def performance_report(days: int = Query(28, ge=7, le=56),
+                           timing: Literal["actual_verified", "schedule_only"] = "actual_verified",
+                           _: Account = Depends(current)):
+        return performance(provider, days, timing)
+
+    @app.get("/api/v1/registry", response_model=RegistryReport)
+    def registry_report(_: Account = Depends(current)):
+        return registry.report()
+
+    @app.post("/api/v1/registry/actions", response_model=RegistryReport)
+    def registry_action(body: RegistryAction, account: Account = Depends(current)):
+        if account.role != "admin":
+            raise HTTPException(status_code=403, detail="Administrator required")
+        try:
+            return registry.act(body, account.username)
+        except RegistryConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/api/v1/admin/status")
     def admin_status(account: Account = Depends(current)):

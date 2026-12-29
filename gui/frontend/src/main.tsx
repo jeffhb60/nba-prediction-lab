@@ -9,6 +9,9 @@ import {
   CircleAlert,
   Clock3,
   LayoutDashboard,
+  History,
+  ChartLine,
+  Layers,
   LogOut,
   Menu,
   RefreshCw,
@@ -23,11 +26,18 @@ import { dateLabel, selectGames, slateSummary } from "./logic";
 import { Empty, GameCard, Tag } from "./components";
 import { Login } from "./Login";
 import { MatchupPage } from "./MatchupPage";
+import { HistoryPage } from "./HistoryPage";
+import { PerformancePage } from "./PerformancePage";
+import { RegistryPage } from "./RegistryPage";
 import "./style.css";
+import "./analytics.css";
 const nav = [
   { key: "dashboard", label: "Overview", icon: LayoutDashboard },
   { key: "predictions", label: "Predictions", icon: CalendarDays },
   { key: "matchup", label: "Matchup analysis", icon: ChartNoAxesCombined },
+  { key: "history", label: "Prediction history", icon: History },
+  { key: "performance", label: "Model performance", icon: ChartLine },
+  { key: "registry", label: "Model registry", icon: Layers },
   { key: "health", label: "System status", icon: Activity },
 ];
 function App() {
@@ -401,6 +411,19 @@ function App() {
                   onAuthLost={forget}
                 />
               )}
+              {page === "history" && (
+                <HistoryPage snapshot={snapshot} onAuthLost={forget} />
+              )}
+              {page === "performance" && (
+                <PerformancePage snapshot={snapshot} onAuthLost={forget} />
+              )}
+              {page === "registry" && (
+                <RegistryPage
+                  snapshot={snapshot}
+                  session={session}
+                  onAuthLost={forget}
+                />
+              )}
               {page === "health" && (
                 <>
                   <div className="page-heading">
@@ -456,7 +479,7 @@ function App() {
             </>
           )}
           <footer>
-            <Trophy size={14} /> NBA Prediction Lab · Phase 5A · Private
+            <Trophy size={14} /> NBA Prediction Lab · Phase 5B · Private
             development preview
           </footer>
         </div>

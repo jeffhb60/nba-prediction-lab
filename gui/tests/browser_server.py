@@ -12,6 +12,6 @@ if __name__ == "__main__":
     port = 18502 if scenario=="normal" else 18503
     day = date(2026,12,29)
     provider=UnavailableLiveProvider(day) if scenario=="live" else SyntheticProvider(day,scenario=scenario)
-    app=create_app(provider,[Account.create("viewer","viewer","disposable-browser-test")],port=port,
+    app=create_app(provider,[Account.create("viewer","viewer","disposable-browser-test"), Account.create("admin","admin","disposable-admin-test")],port=port,
                    dist=Path(__file__).resolve().parents[1]/"frontend"/"dist")
     uvicorn.run(app,host="127.0.0.1",port=port,proxy_headers=False,log_level="warning")
