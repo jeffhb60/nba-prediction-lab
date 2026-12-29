@@ -1,0 +1,222 @@
+import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { api, ApiError } from "./api";
+import type { Matchup, Snapshot, Team, PlayerForm } from "./contracts";
+import { dateLabel, gameTime, signed } from "./logic";
+import { Empty, Probability, TeamLine } from "./components";
+import { EfficiencyChart } from "./Chart";
+function PlayerTable({ players, team }: { players: PlayerForm[]; team: Team }) {
+  return (
+    <section className="panel">
+      <h2>{team.abbreviation} · Simulated player form</h2>
+      <p className="muted text-xs">
+        Fictional players · illustrative per-game averages
+      </p>
+      <table className="comparison">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>MIN</th>
+            <th>PTS</th>
+            <th>REB</th>
+            <th>AST</th>
+          </tr>
+        </thead>
+        <tbody>
+          {players.map((p) => (
+            <tr key={p.id}>
+              <th>{p.name}</th>
+              <td>{p.minutes.toFixed(1)}</td>
+              <td>{p.points.toFixed(1)}</td>
+              <td>{p.rebounds.toFixed(1)}</td>
+              <td>{p.assists.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+export function MatchupPage({
+  id,
+  snapshot,
+  open,
+  onAuthLost,
+}: {
+  id: string;
+  snapshot: Snapshot;
+  open: (id: string) => void;
+  onAuthLost: () => void;
+}) {
+  const [m, setM] = useState<Matchup | null>(null),
+    [error, setError] = useState("");
+  const available = snapshot.games;
+  useEffect(() => {
+    let ok = true;
+    setM(null);
+    setError("");
+    if (id)
+      api<Matchup>("/matchups/" + encodeURIComponent(id))
+        .then((v) => {
+          if (ok) setM(v);
+        })
+        .catch((e) => {
+          if (ok) {
+            if (e instanceof ApiError && e.status === 401) onAuthLost();
+            else setError(e.message);
+          }
+        });
+    return () => {
+      ok = false;
+    };
+  }, [id, onAuthLost]);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <button
+            className="back"
+            onClick={() => (location.hash = "predictions")}
+          >
+            <ArrowLeft size={15} /> Predictions
+          </button>
+          <h1>Matchup analysis</h1>
+          <p>Select a fixture to compare form and forecast estimates.</p>
+        </div>
+        <select
+          aria-label="Select matchup"
+          value={id}
+          onChange={(e) => open(e.target.value)}
+        >
+          <option value="">Choose a game</option>
+          {available.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.date} · {g.away.abbreviation} @ {g.home.abbreviation}
+            </option>
+          ))}
+        </select>
+      </div>
+      {!id ? (
+        <Empty message="Select a matchup to get started." />
+      ) : error ? (
+        <Empty message={error} />
+      ) : !m ? (
+        <Empty message="Loading matchup…" />
+      ) : (
+        <>
+          <div className="matchup-hero panel">
+            <div className="matchup-title">
+              <TeamLine team={m.game.away} />
+              <span className="muted">VS</span>
+              <TeamLine team={m.game.home} />
+            </div>
+            <p className="muted">
+              {dateLabel(m.game.date)} · {gameTime(m.game)} · {m.game.status}
+            </p>
+            <Probability game={m.game} />
+            <div className="matchup-forecasts">
+              {m.game.forecast ? (
+                <>
+                  <div>
+                    <small>Predicted home margin</small>
+                    <h2>{signed(m.game.forecast.home_margin)}</h2>
+                    <span>
+                      80% interval{" "}
+                      {m.game.forecast.margin_interval_80.join(" to ")}
+                    </span>
+                  </div>
+                  <div>
+                    <small>Predicted total</small>
+                    <h2>{m.game.forecast.total.toFixed(1)}</h2>
+                    <span>
+                      80% interval{" "}
+                      {m.game.forecast.total_interval_80.join(" to ")}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p>Forecast not available for this fixture.</p>
+              )}
+            </div>
+            {m.game.forecast && (
+              <p className="muted text-xs">
+                Model: {m.game.forecast.model_version} · Created{" "}
+                {new Date(m.game.forecast.created_at_utc).toISOString()} ·
+                Simulated estimates, not validated intervals.
+              </p>
+            )}
+          </div>
+          <div className="analysis-grid">
+            <section className="panel">
+              <h2>Team efficiency</h2>
+              <p className="muted">Points per 100 possessions · simulated</p>
+              <EfficiencyChart matchup={m} />
+            </section>
+            <section className="panel">
+              <h2>Team comparison</h2>
+              <table className="comparison">
+                <thead>
+                  <tr>
+                    <th>{m.game.away.abbreviation}</th>
+                    <th>Metric</th>
+                    <th>{m.game.home.abbreviation}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      ["Offensive rating", "offensive_rating"],
+                      ["Defensive rating", "defensive_rating"],
+                      ["Net rating", "net_rating"],
+                      ["Pace", "pace"],
+                    ] as const
+                  ).map(([label, k]) => (
+                    <tr key={k}>
+                      <td>{m.away_form[k].toFixed(1)}</td>
+                      <th>{label}</th>
+                      <td>{m.home_form[k].toFixed(1)}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <td>
+                      {m.away_form.wins}–{m.away_form.losses}
+                    </td>
+                    <th>Record</th>
+                    <td>
+                      {m.home_form.wins}–{m.home_form.losses}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div className="form-dots">
+                        {m.away_form.last5.map((v, i) => (
+                          <span key={i} className={v}>
+                            {v}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <th>Last five</th>
+                    <td>
+                      <div className="form-dots">
+                        {m.home_form.last5.map((v, i) => (
+                          <span key={i} className={v}>
+                            {v}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+          <div className="analysis-grid">
+            <PlayerTable players={m.away_players} team={m.game.away} />
+            <PlayerTable players={m.home_players} team={m.game.home} />
+          </div>
+        </>
+      )}
+    </>
+  );
+}

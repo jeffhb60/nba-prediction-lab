@@ -1,0 +1,108 @@
+"""Same-origin, loopback-only demo HTTP service. No automatic live connections."""
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .auth import Account, Sessions
+from .contracts import DataProvider, Matchup, Snapshot
+
+COOKIE = "nba_lab_demo_session"
+
+
+class Login(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8502,
+               dist: Path | None = None, ttl: int = 3600) -> FastAPI:
+    app = FastAPI(title="NBA Lab GUI", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    sessions = Sessions(accounts, ttl)
+    origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+
+    @app.middleware("http")
+    async def local_boundary(request: Request, call_next):
+        host = request.headers.get("host", "")
+        if host not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+            return Response(status_code=400)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            if request.headers.get("origin") not in origins or request.headers.get("origin") != f"http://{host}":
+                return Response(status_code=403)
+            length = request.headers.get("content-length")
+            if length is None or not length.isdecimal() or int(length)>4096:
+                return Response(status_code=413)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
+            "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        )
+        return response
+
+    def current(request: Request) -> Account:
+        account = sessions.get(request.cookies.get(COOKIE))
+        if account is None:
+            raise HTTPException(status_code=401, detail="Sign in required")
+        return account
+
+    @app.post("/api/v1/auth/login")
+    def login(body: Login, request: Request, response: Response):
+        token, status = sessions.login(body.username, body.password)
+        if token is None:
+            raise HTTPException(status_code=status, detail="Try again later" if status==429 else "Invalid credentials")
+        sessions.logout(request.cookies.get(COOKIE))
+        response.set_cookie(COOKIE, token, httponly=True, samesite="strict",
+                            max_age=ttl, path="/api/v1")
+        return {"username":body.username,"role":sessions.get(token).role}
+
+    @app.get("/api/v1/auth/session")
+    def session(account: Account = Depends(current)):
+        return {"username":account.username,"role":account.role}
+
+    @app.post("/api/v1/auth/logout", status_code=204)
+    def logout(request: Request, response: Response):
+        sessions.logout(request.cookies.get(COOKIE))
+        response.delete_cookie(COOKIE, path="/api/v1", httponly=True, samesite="strict")
+
+    @app.get("/api/v1/snapshot", response_model=Snapshot)
+    def snapshot(_: Account = Depends(current)):
+        return provider.snapshot()
+
+    @app.get("/api/v1/matchups/{game_id}", response_model=Matchup)
+    def matchup(game_id: str, _: Account = Depends(current)):
+        result = provider.matchup(game_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Matchup unavailable")
+        return result
+
+    @app.get("/api/v1/admin/status")
+    def admin_status(account: Account = Depends(current)):
+        if account.role != "admin":
+            raise HTTPException(status_code=403, detail="Administrator required")
+        return {"mode":provider.snapshot().source, "database_used":False,
+                "training_enabled":False, "live_forecasts_enabled":False,
+                "account_storage":"in-memory", "session_storage":"in-memory"}
+
+    if dist is not None and (dist/"index.html").is_file():
+        app.mount("/assets", StaticFiles(directory=dist/"assets"), name="assets")
+
+        @app.get("/")
+        def index():
+            return FileResponse(dist/"index.html")
+
+    else:
+        @app.get("/")
+        def missing_build():
+            return JSONResponse({"detail":"Build the GUI frontend first."}, status_code=503)
+
+    return app

@@ -1,0 +1,17 @@
+"""Test-only loopback server. Never use these disposable credentials outside E2E."""
+from datetime import date
+from pathlib import Path
+import sys
+import uvicorn
+from nba_lab_gui.app import create_app
+from nba_lab_gui.auth import Account
+from nba_lab_gui.providers import SyntheticProvider, UnavailableLiveProvider
+
+if __name__ == "__main__":
+    scenario = sys.argv[1] if len(sys.argv)>1 else "normal"
+    port = 18502 if scenario=="normal" else 18503
+    day = date(2026,12,29)
+    provider=UnavailableLiveProvider(day) if scenario=="live" else SyntheticProvider(day,scenario=scenario)
+    app=create_app(provider,[Account.create("viewer","viewer","disposable-browser-test")],port=port,
+                   dist=Path(__file__).resolve().parents[1]/"frontend"/"dist")
+    uvicorn.run(app,host="127.0.0.1",port=port,proxy_headers=False,log_level="warning")
