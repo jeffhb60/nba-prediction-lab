@@ -57,7 +57,7 @@ export function Login({ onLogin }: { onLogin: (s: Session) => void }) {
         >
           <h2>Sign in</h2>
           <p className="muted">
-            Use the temporary account created in your terminal.
+            Use an account provisioned from your local terminal.
           </p>
           <label>
             Username

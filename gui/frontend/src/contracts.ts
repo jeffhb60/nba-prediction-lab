@@ -62,4 +62,10 @@ export type Matchup = {
   home_players: PlayerForm[];
   away_players: PlayerForm[];
 };
-export type Session = { username: string; role: "admin" | "viewer" };
+export type Session = {
+  username: string;
+  role: "admin" | "viewer";
+  account_storage: "sqlite" | "in-memory";
+  session_storage: "in-memory";
+  secure_transport: boolean;
+};

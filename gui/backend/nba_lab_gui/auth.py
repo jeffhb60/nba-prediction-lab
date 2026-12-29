@@ -1,4 +1,4 @@
-"""Ephemeral, local-only account and session state; no database or shared secrets."""
+"""Local scrypt accounts and process-only sessions; optional private state store."""
 import hashlib
 import secrets
 import threading
@@ -15,6 +15,7 @@ class Account:
     role: Role
     salt: bytes
     digest: bytes
+    revision: int = 0
 
     @classmethod
     def create(cls, username: str, role: Role, password: str):
@@ -32,10 +33,13 @@ class Account:
 
 
 class Sessions:
-    def __init__(self, accounts: list[Account], ttl: int = 3600):
-        if not accounts or len({a.username for a in accounts}) != len(accounts):
+    def __init__(self, accounts: list[Account], ttl: int = 3600, *, store=None):
+        if store is None and (not accounts or len({a.username for a in accounts}) != len(accounts)):
             raise ValueError("At least one unique account is required.")
+        if store is not None and (accounts or not store.has_admin()):
+            raise ValueError("Persistent mode requires an enabled administrator and no temporary accounts.")
         self.accounts = {a.username:a for a in accounts}
+        self.store = store
         self.dummy = Account.create("unused", "viewer", secrets.token_hex(24))
         self.ttl = ttl
         self.tokens: dict[str, tuple[Account, float]] = {}
@@ -48,7 +52,7 @@ class Sessions:
             self.failures = [t for t in self.failures if now-t < 60]
             if len(self.failures) >= 5:
                 return None, 429
-            account = self.accounts.get(username)
+            account = self.store.get(username) if self.store else self.accounts.get(username)
             if not (account or self.dummy).matches(password) or account is None:
                 self.failures.append(now)
                 return None, 401
@@ -63,7 +67,8 @@ class Sessions:
         with self.lock:
             item = self.tokens.get(token or "")
             if item and item[1] > time.monotonic():
-                return item[0]
+                if not self.store or self.store.get(item[0].username) == item[0]:
+                    return item[0]
             self.tokens.pop(token or "", None)
             return None
 

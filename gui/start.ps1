@@ -3,13 +3,18 @@ param(
     [switch]$Setup,
     [switch]$Viewer,
     [ValidateSet("normal", "stale", "unavailable", "missing-model", "empty")]
-    [string]$Scenario = "normal",
+    [string]$Scenario,
     [ValidateSet("synthetic", "live")]
-    [string]$Provider = "synthetic",
+    [string]$Provider,
     [string]$Date,
-    [int]$Seed = 42,
+    [int]$Seed,
     [ValidateRange(1024, 65535)]
-    [int]$Port = 8502
+    [int]$Port,
+    [string]$StateDir,
+    [string]$TlsCert,
+    [string]$TlsKey,
+    [switch]$Ephemeral,
+    [switch]$NoPrompt
 )
 $ErrorActionPreference = "Stop"
 $gui = $PSScriptRoot
@@ -35,19 +40,15 @@ if (!(Test-Path (Join-Path $frontend "dist/index.html"))) {
     throw "Frontend missing. Run .\gui\start.ps1 -Setup first."
 }
 
-$oldProvider = $env:NBA_LAB_DATA_PROVIDER
-try {
-    $env:NBA_LAB_DATA_PROVIDER = $Provider
-    $launch = @("run", "--project", $gui, "--locked", "python", "-m", "nba_lab_gui",
-        "--port", "$Port", "--scenario", $Scenario, "--seed", "$Seed")
-    if ($Viewer) { $launch += "--viewer" }
-    if ($Date) { $launch += @("--date", $Date) }
-    & $uv @launch
-    if ($LASTEXITCODE -ne 0) { throw "GUI exited with code $LASTEXITCODE" }
-} finally {
-    if ($null -eq $oldProvider) {
-        Remove-Item Env:NBA_LAB_DATA_PROVIDER -ErrorAction SilentlyContinue
-    } else {
-        $env:NBA_LAB_DATA_PROVIDER = $oldProvider
+$launch = @("run", "--project", $gui, "--locked", "python", "-m", "nba_lab_gui")
+foreach ($name in @("Port", "Scenario", "Seed", "Provider", "Date", "StateDir", "TlsCert", "TlsKey")) {
+    if ($PSBoundParameters.ContainsKey($name)) {
+        $flag = "--" + ([regex]::Replace($name, '(?<!^)[A-Z]', '-$0')).ToLowerInvariant()
+        $launch += @($flag, [string](Get-Variable -Name $name -ValueOnly))
     }
 }
+if ($Viewer) { $launch += "--viewer" }
+if ($Ephemeral) { $launch += "--ephemeral" }
+if ($NoPrompt) { $launch += "--no-prompt" }
+& $uv @launch
+if ($LASTEXITCODE -ne 0) { throw "GUI exited with code $LASTEXITCODE" }

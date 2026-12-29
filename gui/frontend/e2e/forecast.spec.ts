@@ -77,3 +77,27 @@ test("stale scenario withholds every prediction", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("No forecast available")).toHaveCount(8);
 });
+
+test("persistent account status and administrator-only audit", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+  await page.getByRole("link", { name: "System status" }).click();
+  await expect(page.getByText("Private local SQLite")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Local administration" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByLabel("Username").fill("admin");
+  await page.getByLabel("Password").fill("disposable-admin-test");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "System status" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Local administration" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Recent audit events" }),
+  ).toBeVisible();
+  await expect(page.getByText(/auth.login · admin/).first()).toBeVisible();
+});

@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 import uvicorn
 from nba_lab_gui.app import create_app
-from nba_lab_gui.auth import Account
+from tempfile import TemporaryDirectory
+from nba_lab_gui.state import StateStore
 from nba_lab_gui.providers import SyntheticProvider, UnavailableLiveProvider
 
 if __name__ == "__main__":
@@ -12,6 +13,10 @@ if __name__ == "__main__":
     port = 18502 if scenario=="normal" else 18503
     day = date(2026,12,29)
     provider=UnavailableLiveProvider(day) if scenario=="live" else SyntheticProvider(day,scenario=scenario)
-    app=create_app(provider,[Account.create("viewer","viewer","disposable-browser-test"), Account.create("admin","admin","disposable-admin-test")],port=port,
-                   dist=Path(__file__).resolve().parents[1]/"frontend"/"dist")
-    uvicorn.run(app,host="127.0.0.1",port=port,proxy_headers=False,log_level="warning")
+    with TemporaryDirectory() as directory:
+        state = StateStore(Path(directory), create=True)
+        state.add("admin", "admin", "disposable-admin-test")
+        state.add("viewer", "viewer", "disposable-browser-test")
+        app = create_app(provider, [], state=state, port=port,
+                         dist=Path(__file__).resolve().parents[1]/"frontend"/"dist")
+        uvicorn.run(app, host="127.0.0.1", port=port, proxy_headers=False, log_level="warning")

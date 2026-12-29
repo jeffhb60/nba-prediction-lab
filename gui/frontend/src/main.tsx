@@ -29,6 +29,7 @@ import { MatchupPage } from "./MatchupPage";
 import { HistoryPage } from "./HistoryPage";
 import { PerformancePage } from "./PerformancePage";
 import { RegistryPage } from "./RegistryPage";
+import { AdminState } from "./AdminState";
 import "./style.css";
 import "./analytics.css";
 const nav = [
@@ -453,7 +454,7 @@ function App() {
                       <dd>{snapshot.contract_version}</dd>
                       <dt>Game records</dt>
                       <dd>{snapshot.games.length}</dd>
-                      <dt>Database</dt>
+                      <dt>NBA database</dt>
                       <dd>Not connected</dd>
                     </dl>
                   </div>
@@ -466,6 +467,18 @@ function App() {
                       <dd>
                         {session.username} ({session.role})
                       </dd>
+                      <dt>Account storage</dt>
+                      <dd>
+                        {session.account_storage === "sqlite"
+                          ? "Private local SQLite"
+                          : "Temporary, process-only"}
+                      </dd>
+                      <dt>Transport</dt>
+                      <dd>
+                        {session.secure_transport
+                          ? "HTTPS"
+                          : "HTTP (loopback only)"}
+                      </dd>
                       <dt>Session persistence</dt>
                       <dd>Temporary, process-only</dd>
                       <dt>Live predictions</dt>
@@ -474,12 +487,15 @@ function App() {
                       <dd>Disabled</dd>
                     </dl>
                   </div>
+                  {session.role === "admin" && (
+                    <AdminState onAuthLost={forget} />
+                  )}
                 </>
               )}
             </>
           )}
           <footer>
-            <Trophy size={14} /> NBA Prediction Lab · Phase 5B · Private
+            <Trophy size={14} /> NBA Prediction Lab · Phase 5C · Private
             development preview
           </footer>
         </div>

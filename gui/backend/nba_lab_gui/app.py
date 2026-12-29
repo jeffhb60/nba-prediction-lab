@@ -1,4 +1,4 @@
-"""Same-origin, loopback-only demo HTTP service. No automatic live connections."""
+"""Same-origin, local GUI service. No automatic live connections."""
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -12,6 +12,7 @@ from .auth import Account, Sessions
 from .contracts import DataProvider, HistoryReport, Matchup, PerformanceReport, RegistryReport, Snapshot
 from .analytics import history, performance
 from .registry import RegistryAction, RegistryConflict, RegistryPreview
+from .state import StateStore
 
 COOKIE = "nba_lab_demo_session"
 
@@ -23,20 +24,31 @@ class Login(BaseModel):
 
 
 def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8502,
-               dist: Path | None = None, ttl: int = 3600) -> FastAPI:
+               dist: Path | None = None, ttl: int = 3600,
+               state: StateStore | None = None, secure: bool = False) -> FastAPI:
     app = FastAPI(title="NBA Lab GUI", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
-    sessions = Sessions(accounts, ttl)
+    sessions = Sessions(accounts, ttl, store=state)
     registry = RegistryPreview(provider)
-    origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+    scheme = "https" if secure else "http"
+    origins = {f"{scheme}://127.0.0.1:{port}", f"{scheme}://localhost:{port}"}
+    storage = "sqlite" if state else "in-memory"
+
+    def audit(action, actor, detail=""):
+        if state:
+            state.audit(action, actor, detail)
+
+    def session_info(account):
+        return {"username":account.username,"role":account.role,
+                "account_storage":storage,"session_storage":"in-memory","secure_transport":secure}
 
     @app.middleware("http")
     async def local_boundary(request: Request, call_next):
         host = request.headers.get("host", "")
-        if host not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+        if request.scope["scheme"] != scheme or host not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
             return Response(status_code=400)
         if request.method not in ("GET", "HEAD", "OPTIONS"):
-            if request.headers.get("origin") not in origins or request.headers.get("origin") != f"http://{host}":
+            if request.headers.get("origin") not in origins or request.headers.get("origin") != f"{scheme}://{host}":
                 return Response(status_code=403)
             length = request.headers.get("content-length")
             if length is None or not length.isdecimal() or int(length)>4096:
@@ -63,20 +75,28 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
     def login(body: Login, request: Request, response: Response):
         token, status = sessions.login(body.username, body.password)
         if token is None:
+            audit("auth.denied","unknown","throttled" if status==429 else "invalid credentials")
             raise HTTPException(status_code=status, detail="Try again later" if status==429 else "Invalid credentials")
         sessions.logout(request.cookies.get(COOKIE))
-        response.set_cookie(COOKIE, token, httponly=True, samesite="strict",
+        account = sessions.get(token)
+        if account is None:
+            raise HTTPException(status_code=401, detail="Sign in required")
+        audit("auth.login",account.username)
+        response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=secure,
                             max_age=ttl, path="/api/v1")
-        return {"username":body.username,"role":sessions.get(token).role}
+        return session_info(account)
 
     @app.get("/api/v1/auth/session")
     def session(account: Account = Depends(current)):
-        return {"username":account.username,"role":account.role}
+        return session_info(account)
 
     @app.post("/api/v1/auth/logout", status_code=204)
     def logout(request: Request, response: Response):
+        account = sessions.get(request.cookies.get(COOKIE))
         sessions.logout(request.cookies.get(COOKIE))
-        response.delete_cookie(COOKIE, path="/api/v1", httponly=True, samesite="strict")
+        if account:
+            audit("auth.logout",account.username)
+        response.delete_cookie(COOKIE, path="/api/v1", httponly=True, samesite="strict", secure=secure)
 
     @app.get("/api/v1/snapshot", response_model=Snapshot)
     def snapshot(_: Account = Depends(current)):
@@ -108,7 +128,9 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
         if account.role != "admin":
             raise HTTPException(status_code=403, detail="Administrator required")
         try:
-            return registry.act(body, account.username)
+            report = registry.act(body, account.username)
+            audit("rehearsal."+body.action,account.username,body.target)
+            return report
         except RegistryConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -118,7 +140,25 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
             raise HTTPException(status_code=403, detail="Administrator required")
         return {"mode":provider.snapshot().source, "database_used":False,
                 "training_enabled":False, "live_forecasts_enabled":False,
-                "account_storage":"in-memory", "session_storage":"in-memory"}
+                "account_storage":storage, "session_storage":"in-memory", "secure_transport":secure,
+                "gui_state_persistent":state is not None}
+
+    @app.get("/api/v1/admin/accounts")
+    def account_list(account: Account = Depends(current)):
+        if account.role != "admin":
+            raise HTTPException(status_code=403, detail="Administrator required")
+        return state.accounts() if state else [{"username":a.username,"role":a.role,"enabled":1} for a in accounts]
+
+    @app.get("/api/v1/admin/audit")
+    def audit_list(limit: int = Query(50, ge=1, le=100), account: Account = Depends(current)):
+        if account.role != "admin":
+            raise HTTPException(status_code=403, detail="Administrator required")
+        return state.events(limit) if state else []
+
+    @app.get("/healthz")
+    def health():
+        # Minimal process health only; no data, auth state or provider details.
+        return {"status":"ok"}
 
     if dist is not None and (dist/"index.html").is_file():
         app.mount("/assets", StaticFiles(directory=dist/"assets"), name="assets")
