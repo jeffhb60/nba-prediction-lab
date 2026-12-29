@@ -1,6 +1,6 @@
-import { ArrowRight, CircleAlert, Clock3 } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import type { Game, Team } from "./contracts";
-import { gameTime, percent, signed } from "./logic";
+import { percent } from "./logic";
 function TeamMark({ team }: { team: Team }) {
   return (
     <span
@@ -8,7 +8,7 @@ function TeamMark({ team }: { team: Team }) {
       style={{
         borderColor: team.color + "99",
         background: team.color + "22",
-        color: "#e7edf5",
+        color: "var(--text)",
       }}
     >
       {team.abbreviation}
@@ -62,61 +62,5 @@ export function Probability({ game: g }: { game: Game }) {
     </div>
   ) : (
     <div className="unforecast">No forecast available</div>
-  );
-}
-export function GameCard({
-  game: g,
-  open,
-}: {
-  game: Game;
-  open: (id: string) => void;
-}) {
-  return (
-    <article className="game-card">
-      <div className="game-top">
-        <span>
-          <Clock3 size={13} />
-          {gameTime(g)}
-        </span>
-        <Tag
-          tone={
-            g.status === "postponed"
-              ? "amber"
-              : g.status === "final"
-                ? "neutral"
-                : "green"
-          }
-        >
-          {g.status.replace("_", " ")}
-        </Tag>
-      </div>
-      <div className="teams">
-        <TeamLine team={g.away} />
-        <span className="at">@</span>
-        <TeamLine team={g.home} />
-      </div>
-      {g.status === "final" && (
-        <div className="final-score">
-          Final score{" "}
-          <strong>
-            {g.away_score} – {g.home_score}
-          </strong>
-        </div>
-      )}
-      <Probability game={g} />
-      <div className="game-metrics">
-        <div>
-          <small>Home margin</small>
-          <b>{g.forecast ? signed(g.forecast.home_margin) : "—"}</b>
-        </div>
-        <div>
-          <small>Total points</small>
-          <b>{g.forecast ? g.forecast.total.toFixed(1) : "—"}</b>
-        </div>
-      </div>
-      <button className="card-link" onClick={() => open(g.id)}>
-        Matchup analysis <ArrowRight size={15} />
-      </button>
-    </article>
   );
 }

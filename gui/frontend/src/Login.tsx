@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowRight, ChartNoAxesCombined } from "lucide-react";
 import { api } from "./api";
 import type { Session } from "./contracts";
-import { Tag } from "./components";
+import { ThemeToggle } from "./theme";
 export function Login({ onLogin }: { onLogin: (s: Session) => void }) {
   const [username, setUser] = useState("admin"),
     [password, setPass] = useState(""),
@@ -19,23 +19,16 @@ export function Login({ onLogin }: { onLogin: (s: Session) => void }) {
             NBA<span className="brand-second">PREDICTION LAB</span>
           </span>
         </div>
-        <div>
-          <Tag tone="amber">Local development</Tag>
-          <h1>
-            Numbers.
-            <br />
-            Not narratives.
-          </h1>
-          <p>
-            Explore basketball forecasting, compare matchups, and inspect the
-            inputs behind each forecast.
-          </p>
+        <div className="login-context">
+          <h1>Basketball research workspace</h1>
+          <p>Forecasts, matchup analysis and model evaluation.</p>
+          <p className="muted">Private local application.</p>
         </div>
-        <p className="muted">
-          Private workspace · No live provider connection required
-        </p>
       </div>
       <div className="login-panel">
+        <div className="login-theme">
+          <ThemeToggle />
+        </div>
         <form
           onSubmit={async (e) => {
             e.preventDefault();

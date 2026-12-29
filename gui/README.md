@@ -70,3 +70,11 @@ installed Chromium. Screenshots are ignored.
 Phase 4 remains paused. Phase 5D will address presentation/colors, then
 Phase 5E will connect real data after Phase 4 acceptance. Phase 6 follows.
 Do not treat this development deployment as a public production service.
+
+## Phase 5D presentation
+
+The compact navy workspace includes a sortable forecast table and a
+light/dark theme toggle (on sign-in and in the application header). The
+selected theme persists locally in the browser. No account or dependency
+migration is required. See [Phase 5D](../docs/development/PHASE_5D.md)
+for design decisions and validation.

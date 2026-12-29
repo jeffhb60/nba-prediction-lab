@@ -1,4 +1,5 @@
 """Phase 5C: entirely offline private state, account lifecycle and TLS contract."""
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -46,7 +47,7 @@ class StateTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.store.backup(destination)
         import sqlite3
-        with sqlite3.connect(destination) as conn:
+        with closing(sqlite3.connect(destination)) as conn:
             self.assertEqual(conn.execute("PRAGMA quick_check").fetchone()[0], "ok")
             self.assertEqual(conn.execute("SELECT count(*) FROM accounts").fetchone()[0], 2)
         self.assertNotIn(PASSWORD.encode(), self.store.path.read_bytes())

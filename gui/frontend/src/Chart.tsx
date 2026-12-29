@@ -1,8 +1,11 @@
+import { chartColors, useTheme } from "./theme";
 import { useEffect, useRef } from "react";
 import type { Matchup } from "./contracts";
 export function EfficiencyChart({ matchup: m }: { matchup: Matchup }) {
+  const { theme } = useTheme();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const colors = chartColors(theme);
     const el = ref.current;
     if (!el) return;
     let disposed = false;
@@ -23,7 +26,7 @@ export function EfficiencyChart({ matchup: m }: { matchup: Matchup }) {
                 m.away_form.defensive_rating,
                 m.away_form.net_rating,
               ],
-              marker: { color: "#8395ad" },
+              marker: { color: colors.neutral },
               hovertemplate: "%{y:.1f}<extra>%{fullData.name}</extra>",
             },
             {
@@ -35,7 +38,7 @@ export function EfficiencyChart({ matchup: m }: { matchup: Matchup }) {
                 m.home_form.defensive_rating,
                 m.home_form.net_rating,
               ],
-              marker: { color: "#3da8f5" },
+              marker: { color: colors.primary },
               hovertemplate: "%{y:.1f}<extra>%{fullData.name}</extra>",
             },
           ],
@@ -46,8 +49,8 @@ export function EfficiencyChart({ matchup: m }: { matchup: Matchup }) {
             margin: { l: 40, r: 10, t: 8, b: 35 },
             paper_bgcolor: "transparent",
             plot_bgcolor: "transparent",
-            font: { color: "#96a9c0", size: 11 },
-            yaxis: { gridcolor: "#253548", zerolinecolor: "#4b617a" },
+            font: { color: colors.text, size: 11 },
+            yaxis: { gridcolor: colors.grid, zerolinecolor: colors.zero },
             legend: { orientation: "h", y: 1.08 },
             showlegend: true,
           },
@@ -63,7 +66,7 @@ export function EfficiencyChart({ matchup: m }: { matchup: Matchup }) {
       disposed = true;
       cleanup?.();
     };
-  }, [m]);
+  }, [m, theme]);
   return (
     <div
       ref={ref}

@@ -1,3 +1,4 @@
+import { chartColors, useTheme } from "./theme";
 import { useEffect, useRef } from "react";
 import type { ModelPerformance } from "./analyticsContracts";
 
@@ -8,8 +9,10 @@ export function AnalyticsChart({
   models: ModelPerformance[];
   kind: "calibration" | "rolling";
 }) {
+  const { theme } = useTheme();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const colors = chartColors(theme);
     const el = ref.current;
     if (!el) return;
     let disposed = false,
@@ -33,7 +36,7 @@ export function AnalyticsChart({
                 text: m.calibration
                   .filter((b) => b.n > 0)
                   .map((b) => "n=" + b.n),
-                line: { color: i === 0 ? "#3da8f5" : "#f3bc62" },
+                line: { color: i === 0 ? colors.primary : colors.secondary },
                 marker: { size: 7 },
               }
             : {
@@ -42,7 +45,7 @@ export function AnalyticsChart({
                 name: m.model.version,
                 x: m.rolling.map((p) => p.date),
                 y: m.rolling.map((p) => p.metrics.brier),
-                line: { color: i === 0 ? "#3da8f5" : "#f3bc62" },
+                line: { color: i === 0 ? colors.primary : colors.secondary },
                 connectgaps: false,
               },
         );
@@ -53,7 +56,7 @@ export function AnalyticsChart({
             name: "Perfect calibration",
             x: [0, 1],
             y: [0, 1],
-            line: { color: "#8794a5", dash: "dash" },
+            line: { color: colors.neutral, dash: "dash" },
           });
         return P.newPlot(
           el,
@@ -63,7 +66,7 @@ export function AnalyticsChart({
             height: 300,
             paper_bgcolor: "transparent",
             plot_bgcolor: "transparent",
-            font: { color: "#96a9c0", size: 11 },
+            font: { color: colors.text, size: 11 },
             margin: { l: 60, r: 16, t: 10, b: 65 },
             xaxis: {
               title: {
@@ -72,7 +75,7 @@ export function AnalyticsChart({
                     ? "Predicted home-win probability"
                     : "Date",
               },
-              gridcolor: "#253548",
+              gridcolor: colors.grid,
               ...(kind === "calibration"
                 ? { range: [0, 1], tickformat: ".0%" }
                 : {}),
@@ -81,7 +84,7 @@ export function AnalyticsChart({
               title: {
                 text: kind === "calibration" ? "Observed rate" : "Brier score",
               },
-              gridcolor: "#253548",
+              gridcolor: colors.grid,
               ...(kind === "calibration"
                 ? { range: [0, 1], tickformat: ".0%" }
                 : { rangemode: "tozero" }),
@@ -100,7 +103,7 @@ export function AnalyticsChart({
       disposed = true;
       cleanup?.();
     };
-  }, [models, kind]);
+  }, [models, kind, theme]);
   return (
     <div
       ref={ref}

@@ -43,21 +43,21 @@
 }
 .data-table th,
 .data-table td {
-  padding: 13px 10px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
   text-align: left;
   vertical-align: middle;
 }
 .data-table thead th {
-  color: #9fb3ca;
+  color: var(--muted);
   font-size: 11px;
   font-weight: 600;
-  background: #182536;
+  background: var(--raised);
 }
 .data-table tbody th {
   font-weight: 550;
-  color: #bbc8d8;
+  color: var(--text);
 }
 .data-table td small {
   display: block;
@@ -65,7 +65,7 @@
   margin-top: 4px;
 }
 .data-table tbody tr:hover {
-  background: #192739;
+  background: var(--hover);
 }
 .metric-table td,
 .metric-table thead th:not(:first-child) {
@@ -83,7 +83,7 @@
   font-size: 12px;
 }
 .history-summary b {
-  color: #e7edf5;
+  color: var(--text);
   font-size: 15px;
 }
 .pager {
@@ -109,9 +109,9 @@
 }
 .mini-stats > div {
   padding: 11px;
-  background: #101925;
+  background: var(--raised);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
 }
 .mini-stats small,
 .mini-stats b {
@@ -138,7 +138,7 @@
   margin-top: 16px;
 }
 .confirmation {
-  border-color: #b58b49;
+  border-color: var(--warn);
 }
 .confirmation > p {
   margin-top: 8px;

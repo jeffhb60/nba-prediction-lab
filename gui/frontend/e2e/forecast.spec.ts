@@ -23,11 +23,11 @@ test("authentication, overview, filters, matchup chart and logout", async ({
   await expect(page.getByRole("alert")).toHaveText("Invalid credentials");
   await signIn(page);
   await expect(page.getByText("DEMO DATA", { exact: true })).toBeVisible();
-  await expect(page.locator(".game-card")).toHaveCount(8);
+  await expect(page.locator(".forecast-row")).toHaveCount(8);
   await page.screenshot({ path: "test-results/overview.png", fullPage: true });
   await page.getByRole("button", { name: "View predictions" }).click();
   await page.getByLabel("Status").selectOption("postponed");
-  await expect(page.locator(".game-card")).toHaveCount(1);
+  await expect(page.locator(".forecast-row")).toHaveCount(1);
   await expect(page.getByText("No forecast available")).toBeVisible();
   await page.getByRole("button", { name: "Reset filters" }).click();
   await page
@@ -67,6 +67,22 @@ test("mobile navigation and no horizontal overflow", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Predictions", exact: true }),
   ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  const region = page.getByRole("region", { name: /Forecast table/ });
+  expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+    true,
+  );
+  await region.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  await expect(
+    page.getByRole("button", { name: "Matchup analysis" }).first(),
+  ).toBeVisible();
+  await region.evaluate((el) => {
+    el.scrollLeft = 0;
+  });
   await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
 });
 test("stale scenario withholds every prediction", async ({ page }) => {
@@ -100,4 +116,47 @@ test("persistent account status and administrator-only audit", async ({
     page.getByRole("heading", { name: "Recent audit events" }),
   ).toBeVisible();
   await expect(page.getByText(/auth.login · admin/).first()).toBeVisible();
+});
+
+test("theme preference persists and table sorting keeps forecasts intact", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await signIn(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const table = page.getByRole("table");
+  await expect(table.locator("tbody tr")).toHaveCount(8);
+  await table.getByRole("button", { name: "Home win" }).click();
+  await expect(
+    table.getByRole("columnheader", { name: "Home win" }),
+  ).toHaveAttribute("aria-sort", "descending");
+  const percentages = await table
+    .locator(".table-prob > span:last-child")
+    .allTextContents();
+  const numeric = percentages.map(Number.parseFloat);
+  expect(numeric).toEqual([...numeric].sort((a, b) => b - a));
+  await expect(table.locator("tbody tr").last()).toContainText(
+    "No forecast available",
+  );
+  await table.getByRole("button", { name: "Home win" }).click();
+  await expect(
+    table.getByRole("columnheader", { name: "Home win" }),
+  ).toHaveAttribute("aria-sort", "ascending");
+  await page.screenshot({
+    path: "test-results/overview-light.png",
+    fullPage: true,
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Matchup analysis" }).first().click();
+  await expect(page.locator(".js-plotly-plot .main-svg").first()).toBeVisible();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".js-plotly-plot .main-svg").first()).toBeVisible();
+  await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });

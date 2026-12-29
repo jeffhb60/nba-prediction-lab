@@ -43,3 +43,33 @@ export function slateSummary(games: Game[]) {
     postponed: games.filter((g) => g.status === "postponed").length,
   };
 }
+
+export type GameSort = "time" | "probability" | "margin" | "total";
+export function sortGames(
+  games: readonly Game[],
+  key: GameSort,
+  descending: boolean,
+) {
+  const value = (g: Game) =>
+    key === "time"
+      ? Date.parse(g.scheduled_start_utc)
+      : key === "probability"
+        ? g.forecast?.home_win_probability
+        : key === "margin"
+          ? g.forecast?.home_margin
+          : g.forecast?.total;
+  return [...games].sort((a, b) => {
+    const av = value(a),
+      bv = value(b);
+    // Missing estimates always follow available estimates, regardless of sort direction.
+    if (av == null && bv != null) return 1;
+    if (bv == null && av != null) return -1;
+    const delta =
+      av == null || bv == null ? 0 : (av - bv) * (descending ? -1 : 1);
+    return (
+      delta ||
+      a.scheduled_start_utc.localeCompare(b.scheduled_start_utc) ||
+      a.id.localeCompare(b.id)
+    );
+  });
+}

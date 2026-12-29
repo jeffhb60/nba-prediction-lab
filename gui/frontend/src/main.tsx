@@ -7,7 +7,6 @@ import {
   ChartNoAxesCombined,
   ChevronRight,
   CircleAlert,
-  Clock3,
   LayoutDashboard,
   History,
   ChartLine,
@@ -17,19 +16,20 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Trophy,
   X,
 } from "lucide-react";
 import { api, ApiError } from "./api";
 import type { Session, Snapshot } from "./contracts";
 import { dateLabel, selectGames, slateSummary } from "./logic";
-import { Empty, GameCard, Tag } from "./components";
+import { Empty, Tag } from "./components";
 import { Login } from "./Login";
 import { MatchupPage } from "./MatchupPage";
 import { HistoryPage } from "./HistoryPage";
 import { PerformancePage } from "./PerformancePage";
 import { RegistryPage } from "./RegistryPage";
 import { AdminState } from "./AdminState";
+import { ForecastTable } from "./ForecastTable";
+import { ThemeProvider, ThemeToggle } from "./theme";
 import "./style.css";
 import "./analytics.css";
 const nav = [
@@ -136,7 +136,7 @@ function App() {
             NBA<span className="brand-second">PREDICTION LAB</span>
           </span>
         </div>
-        <div className="nav-label">WORKSPACE</div>
+
         <nav>
           {nav.map(({ key, label, icon: Icon }) => (
             <a
@@ -147,7 +147,6 @@ function App() {
             >
               <Icon size={19} />
               {label}
-              {page === key && <ChevronRight size={15} className="nav-arrow" />}
             </a>
           ))}
         </nav>
@@ -164,7 +163,6 @@ function App() {
                     ? "Live unavailable"
                     : "Local workspace"}
               </strong>
-              <small>No database connected</small>
             </div>
           </div>
           <div className="account">
@@ -207,6 +205,7 @@ function App() {
             <b>{nav.find((n) => n.key === page)?.label}</b>
           </span>
           <div className="top-actions">
+            <ThemeToggle />
             <Tag tone={snapshot?.source === "synthetic" ? "amber" : "neutral"}>
               {snapshot?.source === "synthetic"
                 ? "DEMO DATA"
@@ -267,34 +266,27 @@ function App() {
                     <div className="stat">
                       <div>
                         <small>Games on slate</small>
-                        <CalendarDays size={18} />
                       </div>
                       <h2>{summary.games}</h2>
-                      <span>Scheduled date inventory</span>
                     </div>
                     <div className="stat">
                       <div>
                         <small>Forecasts ready</small>
-                        <ChartNoAxesCombined size={18} />
                       </div>
                       <h2>
                         {summary.ready}
                         <em> / {summary.games}</em>
                       </h2>
-                      <span>Scheduled fixtures with estimates</span>
                     </div>
                     <div className="stat">
                       <div>
                         <small>Postponed</small>
-                        <Clock3 size={18} />
                       </div>
                       <h2>{summary.postponed}</h2>
-                      <span>Excluded from forecast readiness</span>
                     </div>
                     <div className="stat">
                       <div>
                         <small>Data health</small>
-                        <Activity size={18} />
                       </div>
                       <h2 className={"health-value " + snapshot.status}>
                         {snapshot.status === "ready"
@@ -303,24 +295,16 @@ function App() {
                             ? "Stale"
                             : "Unavailable"}
                       </h2>
-                      <span>{snapshot.teams.length} teams in provider</span>
                     </div>
                   </div>
                   <div className="section-heading">
                     <div>
                       <h2>Today's matchups</h2>
-                      <p className="muted">
-                        Home win probability, scoring margin and total
-                      </p>
                     </div>
                     <span className="muted">{today.length} games</span>
                   </div>
                   {today.length ? (
-                    <div className="game-grid">
-                      {today.map((g) => (
-                        <GameCard key={g.id} game={g} open={open} />
-                      ))}
-                    </div>
+                    <ForecastTable games={today} open={open} />
                   ) : (
                     <Empty message="No fixtures available for this date." />
                   )}
@@ -331,7 +315,6 @@ function App() {
                   <div className="page-heading">
                     <div>
                       <h1>Predictions</h1>
-                      <p>Browse the schedule and forecast estimates.</p>
                     </div>
                   </div>
                   <div className="filter-bar">
@@ -394,11 +377,11 @@ function App() {
                   </div>
                   <p className="muted result-count">{games.length} games</p>
                   {games.length ? (
-                    <div className="game-grid">
-                      {games.map((g) => (
-                        <GameCard game={g} key={g.id} open={open} />
-                      ))}
-                    </div>
+                    <ForecastTable
+                      games={games}
+                      open={open}
+                      showDate={day === "all"}
+                    />
                   ) : (
                     <Empty message="No games match your filters." />
                   )}
@@ -494,10 +477,7 @@ function App() {
               )}
             </>
           )}
-          <footer>
-            <Trophy size={14} /> NBA Prediction Lab · Phase 5C · Private
-            development preview
-          </footer>
+          <footer>NBA Prediction Lab · Private development preview</footer>
         </div>
       </main>
     </div>
@@ -505,6 +485,8 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ThemeProvider>
+      <App />
+    </ThemeProvider>
   </StrictMode>,
 );
