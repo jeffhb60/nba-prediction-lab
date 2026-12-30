@@ -5,14 +5,14 @@ import type { Matchup, Snapshot, Team, PlayerForm } from "./contracts";
 import { dateLabel, gameTime, signed } from "./logic";
 import { Empty, Probability, TeamLine } from "./components";
 import { EfficiencyChart } from "./Chart";
-function PlayerTable({ players, team }: { players: PlayerForm[]; team: Team }) {
+function PlayerTable({ players, team, live }: { players: PlayerForm[]; team: Team; live: boolean }) {
   return (
     <section className="panel">
-      <h2>{team.abbreviation} · Simulated player form</h2>
+      <h2>{team.abbreviation} · {live ? "Recent player form" : "Simulated player form"}</h2>
       <p className="muted text-xs">
-        Fictional players · illustrative per-game averages
+        {live ? "Last five appearances for this team · not a confirmed lineup" : "Fictional players · illustrative per-game averages"}
       </p>
-      <table className="comparison">
+      {!players.length ? <Empty message="Player form unavailable." /> : <table className="comparison">
         <thead>
           <tr>
             <th>Player</th>
@@ -33,7 +33,7 @@ function PlayerTable({ players, team }: { players: PlayerForm[]; team: Team }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
     </section>
   );
 }
@@ -69,7 +69,7 @@ export function MatchupPage({
     return () => {
       ok = false;
     };
-  }, [id, onAuthLost]);
+  }, [id, snapshot, onAuthLost]);
   return (
     <>
       <div className="page-heading">
@@ -142,14 +142,14 @@ export function MatchupPage({
               <p className="muted text-xs">
                 Model: {m.game.forecast.model_version} · Created{" "}
                 {new Date(m.game.forecast.created_at_utc).toISOString()} ·
-                Simulated estimates, not validated intervals.
+                {m.source === "live" ? "Local candidate; intervals are model estimates." : "Simulated estimates, not validated intervals."}
               </p>
             )}
           </div>
-          <div className="analysis-grid">
+          {m.home_form && m.away_form ? <div className="analysis-grid">
             <section className="panel">
               <h2>Team efficiency</h2>
-              <p className="muted">Points per 100 possessions · simulated</p>
+              <p className="muted">Points per 100 possessions · {m.source === "live" ? "prior-date season totals; estimated possessions" : "simulated"}</p>
               <EfficiencyChart matchup={m} />
             </section>
             <section className="panel">
@@ -168,13 +168,13 @@ export function MatchupPage({
                       ["Offensive rating", "offensive_rating"],
                       ["Defensive rating", "defensive_rating"],
                       ["Net rating", "net_rating"],
-                      ["Pace", "pace"],
+                      [m.source === "live" ? "Estimated possessions/game" : "Pace", "pace"],
                     ] as const
                   ).map(([label, k]) => (
                     <tr key={k}>
-                      <td>{m.away_form[k].toFixed(1)}</td>
+                      <td>{m.away_form![k].toFixed(1)}</td>
                       <th>{label}</th>
-                      <td>{m.home_form[k].toFixed(1)}</td>
+                      <td>{m.home_form![k].toFixed(1)}</td>
                     </tr>
                   ))}
                   <tr>
@@ -210,10 +210,10 @@ export function MatchupPage({
                 </tbody>
               </table>
             </section>
-          </div>
+          </div> : <Empty message="Prior-date team form unavailable for this fixture." />}
           <div className="analysis-grid">
-            <PlayerTable players={m.away_players} team={m.game.away} />
-            <PlayerTable players={m.home_players} team={m.game.home} />
+            <PlayerTable players={m.away_players} team={m.game.away} live={m.source === "live"} />
+            <PlayerTable players={m.home_players} team={m.game.home} live={m.source === "live"} />
           </div>
         </>
       )}

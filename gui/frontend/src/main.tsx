@@ -92,6 +92,11 @@ function App() {
     if (session) void refresh();
   }, [session, refresh]);
   useEffect(() => {
+    if (!session || snapshot?.source !== "live") return;
+    const timer = window.setInterval(() => void refresh(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [session, snapshot?.source, refresh]);
+  useEffect(() => {
     const f = () => {
       setHash(location.hash.slice(1) || "dashboard");
       setMenu(false);
@@ -153,14 +158,14 @@ function App() {
         <div className="sidebar-end">
           <div className="environment">
             <span
-              className={"dot " + (snapshot?.source === "live" ? "red" : "")}
+              className={"dot " + (snapshot?.source === "live" && snapshot.status !== "ready" ? "red" : "")}
             />
             <div>
               <strong>
                 {snapshot?.source === "synthetic"
                   ? "Synthetic workspace"
                   : snapshot?.source === "live"
-                    ? "Live unavailable"
+                    ? (snapshot.status === "ready" ? "Live candidate" : snapshot.status === "stale" ? "Live stale" : "Live unavailable")
                     : "Local workspace"}
               </strong>
             </div>
@@ -210,7 +215,7 @@ function App() {
               {snapshot?.source === "synthetic"
                 ? "DEMO DATA"
                 : snapshot?.source === "live"
-                  ? "LIVE UNAVAILABLE"
+                  ? (snapshot.status === "ready" ? "LIVE CANDIDATE" : snapshot.status === "stale" ? "LIVE STALE" : "LIVE UNAVAILABLE")
                   : "OFFLINE"}
             </Tag>
             <button
@@ -438,7 +443,7 @@ function App() {
                       <dt>Game records</dt>
                       <dd>{snapshot.games.length}</dd>
                       <dt>NBA database</dt>
-                      <dd>Not connected</dd>
+                      <dd>{snapshot.source === "live" ? "Read-only operational projection" : "Not connected"}</dd>
                     </dl>
                   </div>
                   <div className="panel">
@@ -465,7 +470,7 @@ function App() {
                       <dt>Session persistence</dt>
                       <dd>Temporary, process-only</dd>
                       <dt>Live predictions</dt>
-                      <dd>Disabled pending Phase 4 acceptance</dd>
+                      <dd>{snapshot.source === "live" ? "Read-only candidate forecasts; no issuance" : "Disabled in synthetic mode"}</dd>
                       <dt>Model training</dt>
                       <dd>Disabled</dd>
                     </dl>

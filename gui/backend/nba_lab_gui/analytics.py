@@ -15,7 +15,7 @@ def timing(record: HistoryRecord):
     forecast = record.forecast
     if record.status in ("scheduled", "in_progress"):
         return "pending"
-    if record.status != "final" or forecast is None or record.home_score is None or record.away_score is None:
+    if record.status != "final" or not record.final_verified or record.scheduled_start_utc is None or forecast is None or record.home_score is None or record.away_score is None:
         return "excluded"
     if forecast.model_version != record.model_version:
         return "excluded"
@@ -87,7 +87,7 @@ def history(provider: DataProvider, days: int):
     ready = available(provider)
     entries = []
     if ready:
-        for r in sorted(provider.analytics_history(),key=lambda r:(r.date,r.scheduled_start_utc,r.model_version),reverse=True):
+        for r in sorted(provider.analytics_history(),key=lambda r:(r.date,str(r.scheduled_start_utc),r.model_version),reverse=True):
             if r.date < snap.data_date-timedelta(days=days) or r.date > snap.data_date:
                 continue
             t = timing(r)
@@ -95,7 +95,7 @@ def history(provider: DataProvider, days: int):
             if t in ("actual_verified","schedule_only"):
                 result = "correct" if (r.forecast.home_win_probability>=.5)==bool(actual(r)) else "incorrect"
             entries.append(HistoryEntry(record=r,timing=t,result=result))
-    return HistoryReport(source=snap.source,available=ready,message="Simulated archive; no real forecasts." if ready else snap.message,entries=tuple(entries))
+    return HistoryReport(source=snap.source,available=ready,message=("Simulated archive; no real forecasts." if snap.source=="synthetic" else "Prospective records from the local operational ledger.") if ready else snap.message,entries=tuple(entries))
 
 
 def difference(a,b):
@@ -123,5 +123,5 @@ def performance(provider: DataProvider, days: int, evidence: Timing):
                     brier_delta=difference(recent.brier,baseline.brier),
                     margin_mae_delta=difference(recent.margin_mae,baseline.margin_mae),
                     mean_probability_delta=difference(recent.mean_probability,baseline.mean_probability))))
-    return PerformanceReport(source=snap.source,available=ready,message="Calculated from paired synthetic outcomes; not model validation." if ready else snap.message,
+    return PerformanceReport(source=snap.source,available=ready,message=("Calculated from paired synthetic outcomes; not model validation." if snap.source=="synthetic" else "Prospective local candidate; descriptive only. Small samples are not validation.") if ready else snap.message,
         data_date=snap.data_date,days=days,timing=evidence,models=tuple(reports))

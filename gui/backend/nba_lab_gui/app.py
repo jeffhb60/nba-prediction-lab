@@ -109,19 +109,22 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
             raise HTTPException(status_code=404, detail="Matchup unavailable")
         return result
 
+    def captured_provider():
+        return provider.capture() if hasattr(provider, "capture") else provider
+
     @app.get("/api/v1/history", response_model=HistoryReport)
     def history_report(days: int = Query(28, ge=7, le=56), _: Account = Depends(current)):
-        return history(provider, days)
+        return history(captured_provider(), days)
 
     @app.get("/api/v1/performance", response_model=PerformanceReport)
     def performance_report(days: int = Query(28, ge=7, le=56),
                            timing: Literal["actual_verified", "schedule_only"] = "actual_verified",
                            _: Account = Depends(current)):
-        return performance(provider, days, timing)
+        return performance(captured_provider(), days, timing)
 
     @app.get("/api/v1/registry", response_model=RegistryReport)
     def registry_report(_: Account = Depends(current)):
-        return registry.report()
+        return RegistryPreview(captured_provider()).report() if provider.snapshot().source=="live" else registry.report()
 
     @app.post("/api/v1/registry/actions", response_model=RegistryReport)
     def registry_action(body: RegistryAction, account: Account = Depends(current)):

@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class Contract(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
 
 class Team(Contract):
@@ -49,7 +49,7 @@ class Forecast(Contract):
 class Game(Contract):
     id: str
     date: date
-    scheduled_start_utc: datetime
+    scheduled_start_utc: datetime | None
     actual_start_utc: datetime | None
     status: Literal["scheduled", "final", "postponed", "in_progress", "cancelled"]
     home: Team
@@ -74,18 +74,19 @@ class Snapshot(Contract):
 class Matchup(Contract):
     source: Literal["synthetic", "live"]
     game: Game
-    home_form: TeamForm
-    away_form: TeamForm
+    home_form: TeamForm | None
+    away_form: TeamForm | None
     home_players: tuple[PlayerForm, ...]
     away_players: tuple[PlayerForm, ...]
 
 
 class HistoryRecord(Contract):
+    final_verified: bool = True
     game_id: str
     date: date
     home: Team
     away: Team
-    scheduled_start_utc: datetime
+    scheduled_start_utc: datetime | None
     actual_start_utc: datetime | None
     status: Literal["scheduled", "final", "postponed", "in_progress", "cancelled"]
     home_score: int | None

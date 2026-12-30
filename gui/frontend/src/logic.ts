@@ -3,7 +3,7 @@ export const fullName = (t: Game["home"]) => t.city + " " + t.name;
 export const percent = (p: number) => Math.round(p * 100) + "%";
 export const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(1);
 export const gameTime = (g: Pick<Game, "scheduled_start_utc">) =>
-  new Intl.DateTimeFormat("en-US", {
+  g.scheduled_start_utc === null ? "TBD" : new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     hour: "numeric",
     minute: "2-digit",
@@ -52,7 +52,7 @@ export function sortGames(
 ) {
   const value = (g: Game) =>
     key === "time"
-      ? Date.parse(g.scheduled_start_utc)
+      ? (g.scheduled_start_utc ? Date.parse(g.scheduled_start_utc) : undefined)
       : key === "probability"
         ? g.forecast?.home_win_probability
         : key === "margin"
@@ -68,7 +68,7 @@ export function sortGames(
       av == null || bv == null ? 0 : (av - bv) * (descending ? -1 : 1);
     return (
       delta ||
-      a.scheduled_start_utc.localeCompare(b.scheduled_start_utc) ||
+      (a.scheduled_start_utc ?? "").localeCompare(b.scheduled_start_utc ?? "") ||
       a.id.localeCompare(b.id)
     );
   });

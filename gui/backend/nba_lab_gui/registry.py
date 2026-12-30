@@ -32,6 +32,8 @@ class RegistryPreview:
     def _report(self):
         snap = self.provider.snapshot()
         ready = available(self.provider)
+        if snap.source=="live":
+            return RegistryReport(source="live",available=ready,message="Read-only local candidate inventory. No deployments, promotion or retraining.",models=self.provider.analytics_models() if ready else (),preview_champion=None,rollback_target=None,revision=0,events=())
         return RegistryReport(source=snap.source,available=ready,
             message="Rehearsal only: no actual model or forecast changes. State resets on restart." if ready else snap.message,
             models=self.provider.analytics_models() if ready else (),

@@ -70,7 +70,7 @@ export function PerformancePage({
       <div className="page-heading">
         <div>
           <h1>Model performance</h1>
-          <p>Compare paired synthetic forecasts on the same timing cohort.</p>
+          <p>{snapshot.source === "live" ? "Compare prospective candidate forecasts on the same timing cohort." : "Compare paired synthetic forecasts on the same timing cohort."}</p>
         </div>
       </div>
       <div className="filter-bar analytics-filters">
@@ -93,7 +93,7 @@ export function PerformancePage({
             value={timing}
             onChange={(e) => setTiming(e.target.value as Timing)}
           >
-            <option value="actual_verified">Actual-time verified (demo)</option>
+            <option value="actual_verified">Actual-time verified</option>
             <option value="schedule_only">Schedule only</option>
           </select>
         </label>

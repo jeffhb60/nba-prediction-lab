@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch]$Setup,
+    [switch]$ExportLive,
     [switch]$Viewer,
     [ValidateSet("normal", "stale", "unavailable", "missing-model", "empty")]
     [string]$Scenario,
@@ -34,6 +35,14 @@ if ($Setup) {
     } finally {
         Pop-Location
     }
+}
+
+if ($ExportLive) {
+    if ($Provider -ne "live") { throw "-ExportLive requires -Provider live." }
+    $researchPython = Join-Path (Split-Path $gui -Parent) ".venv/Scripts/python.exe"
+    if (!(Test-Path $researchPython)) { throw "Existing research interpreter required; no environment changes made." }
+    & $researchPython (Join-Path $gui "export_live.py")
+    if ($LASTEXITCODE -ne 0) { throw "Live projection export failed; run a fresh Phase 4 cycle." }
 }
 
 if (!(Test-Path (Join-Path $frontend "dist/index.html"))) {

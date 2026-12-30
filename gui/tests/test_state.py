@@ -109,7 +109,9 @@ class StateTests(unittest.TestCase):
         self.assertNotIn(PASSWORD, json.dumps(events))
 
     def test_live_remains_unavailable(self):
-        provider = build_provider(Settings(provider="live"), DAY)
+        from unittest.mock import patch
+        with patch.dict(os.environ, {"NBA_LAB_LIVE_PROJECTION": str(self.root / "missing.json")}):
+            provider = build_provider(Settings(provider="live"), DAY)
         self.assertEqual(provider.snapshot().source, "live")
         self.assertEqual(provider.snapshot().status, "unavailable")
         self.assertFalse(provider.snapshot().games)

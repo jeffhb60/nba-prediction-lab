@@ -17,7 +17,7 @@ export type Forecast = {
 export type Game = {
   id: string;
   date: string;
-  scheduled_start_utc: string;
+  scheduled_start_utc: string | null;
   actual_start_utc: string | null;
   status: "scheduled" | "final" | "postponed" | "in_progress" | "cancelled";
   home: Team;
@@ -57,8 +57,8 @@ export type PlayerForm = {
 export type Matchup = {
   source: "synthetic" | "live";
   game: Game;
-  home_form: Form;
-  away_form: Form;
+  home_form: Form | null;
+  away_form: Form | null;
   home_players: PlayerForm[];
   away_players: PlayerForm[];
 };

@@ -160,3 +160,26 @@ test("theme preference persists and table sorting keeps forecasts intact", async
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
+
+test("live read-only projection displays candidate and separate timing evidence", async ({page}) => {
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto("http://127.0.0.1:18504");
+  await signIn(page);
+  await expect(page.getByText("LIVE CANDIDATE", {exact:true})).toBeVisible();
+  await expect(page.locator(".forecast-row")).toHaveCount(2);
+  await expect(page.getByText("TBD", {exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Matchup analysis"}).first().click();
+  await expect(page.getByRole("heading",{name:"Team comparison"})).toBeVisible();
+  await expect(page.getByText("Fixture Player")).toBeVisible();
+  await page.getByRole("link",{name:"Prediction history"}).click();
+  await expect(page.getByText("Winner correct")).toHaveCount(2);
+  await page.getByRole("link",{name:"Model performance"}).click();
+  await expect(page.getByText("No eligible scored records for this window.")).toBeVisible();
+  await page.getByLabel("Timing evidence").selectOption("schedule_only");
+  await expect(page.getByRole("heading",{name:"season-test-candidate / champion"})).toBeVisible();
+  await page.getByRole("link",{name:"Model registry"}).click();
+  await expect(page.getByText("Not deployed",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Simulate promotion"})).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -61,6 +61,15 @@ export function RegistryPage({
       setBusy(false);
     }
   }
+  if (snapshot.source === "live") return (
+    <>
+      <div className="page-heading"><div><h1>Model registry</h1><p>Read-only local candidate inventory</p></div><Tag tone="neutral">Not deployed</Tag></div>
+      {!data?.available ? <Empty message={error || data?.message || "Loading model inventory…"} /> :
+        <div className="analytics-models">{data.models.map(m =>
+          <section className="panel model-tile" key={m.version}><h2>{m.version}</h2><p className="muted">{m.family}</p><p>{m.description}</p></section>
+        )}</div>}
+    </>
+  );
   return (
     <>
       <div className="page-heading">

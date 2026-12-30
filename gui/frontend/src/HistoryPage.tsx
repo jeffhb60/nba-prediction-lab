@@ -7,7 +7,7 @@ import { gameTime } from "./logic";
 
 const PAGE_SIZE = 20;
 const timingLabels: Record<string, string> = {
-  actual_verified: "Actual-time verified (demo)",
+  actual_verified: "Actual-time verified",
   schedule_only: "Schedule only",
   excluded: "Excluded",
   pending: "Pending",
@@ -50,7 +50,7 @@ export function HistoryPage({
       <div className="page-heading">
         <div>
           <h1>Prediction history</h1>
-          <p>Simulated game-model records, final scores and timing evidence.</p>
+          <p>{snapshot.source === "live" ? "Prospective local forecasts, final scores and timing evidence." : "Simulated game-model records, final scores and timing evidence."}</p>
         </div>
       </div>
       <div className="filter-bar analytics-filters">

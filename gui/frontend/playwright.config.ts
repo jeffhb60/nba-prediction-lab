@@ -12,6 +12,11 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: "uv run --locked --project .. python ../tests/browser_server.py live-ready",
+      url: "http://127.0.0.1:18504",
+      reuseExistingServer: false,
+    },
+    {
       command:
         "uv run --locked --project .. python ../tests/browser_server.py normal",
       url: "http://127.0.0.1:18502",

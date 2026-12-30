@@ -5,7 +5,7 @@ export type HistoryRecord = {
   date: string;
   home: Team;
   away: Team;
-  scheduled_start_utc: string;
+  scheduled_start_utc: string | null;
   actual_start_utc: string | null;
   status: string;
   home_score: number | null;
