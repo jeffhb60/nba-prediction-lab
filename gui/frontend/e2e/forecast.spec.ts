@@ -175,11 +175,17 @@ test("live read-only projection displays candidate and separate timing evidence"
   await page.getByRole("link",{name:"Prediction history"}).click();
   await expect(page.getByText("Winner correct")).toHaveCount(2);
   await page.getByRole("link",{name:"Model performance"}).click();
+  await expect(page.getByText("Fixture logistic")).toBeVisible();
+  await page.getByRole("button",{name:"Prospective performance"}).click();
   await expect(page.getByText("No eligible scored records for this window.")).toBeVisible();
   await page.getByLabel("Timing evidence").selectOption("schedule_only");
   await expect(page.getByRole("heading",{name:"season-test-candidate / champion"})).toBeVisible();
   await page.getByRole("link",{name:"Model registry"}).click();
   await expect(page.getByText("Not deployed",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"Simulate promotion"})).toHaveCount(0);
+  await page.getByRole("link",{name:"Historical games"}).click();
+  await expect(page.getByText("1 games · Actual scores are results, not forecasts.")).toBeVisible();
+  await page.getByText("2024-10-29 · Celtics 90 @ Hawks 100").click();
+  await expect(page.getByText("Season record entering game")).toBeVisible();
   expect(errors).toEqual([]);
 });

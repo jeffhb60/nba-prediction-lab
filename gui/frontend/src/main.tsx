@@ -24,6 +24,7 @@ import { dateLabel, selectGames, slateSummary } from "./logic";
 import { Empty, Tag } from "./components";
 import { Login } from "./Login";
 import { MatchupPage } from "./MatchupPage";
+import { HistoricalPage } from "./ResearchPage";
 import { HistoryPage } from "./HistoryPage";
 import { PerformancePage } from "./PerformancePage";
 import { RegistryPage } from "./RegistryPage";
@@ -37,6 +38,7 @@ const nav = [
   { key: "predictions", label: "Predictions", icon: CalendarDays },
   { key: "matchup", label: "Matchup analysis", icon: ChartNoAxesCombined },
   { key: "history", label: "Prediction history", icon: History },
+  { key: "historical", label: "Historical games", icon: CalendarDays },
   { key: "performance", label: "Model performance", icon: ChartLine },
   { key: "registry", label: "Model registry", icon: Layers },
   { key: "health", label: "System status", icon: Activity },
@@ -403,6 +405,7 @@ function App() {
               {page === "history" && (
                 <HistoryPage snapshot={snapshot} onAuthLost={forget} />
               )}
+              {page === "historical" && <HistoricalPage onAuthLost={forget} />}
               {page === "performance" && (
                 <PerformancePage snapshot={snapshot} onAuthLost={forget} />
               )}

@@ -13,6 +13,11 @@ DEFAULT = Path.home()/".nba-prediction-lab"/"gui-live"/"snapshot.json"
 MAX_BYTES = 24*1024*1024
 
 
+class DateForm(Contract):
+    forms: dict[str, TeamForm]
+    players: dict[str, tuple[PlayerForm, ...]]
+
+
 class Projection(Contract):
     contract_version: Literal["gui-live-v1"]
     source: Literal["live"]
@@ -26,6 +31,7 @@ class Projection(Contract):
     models: tuple[ModelInfo, ...]
     forms: dict[str, TeamForm]
     players: dict[str, tuple[PlayerForm, ...]]
+    past_forms: dict[date, DateForm] = {}
 
 
 class LiveProvider:
@@ -59,7 +65,8 @@ class LiveProvider:
                 or len(teams)!=len(value.teams)
                 or any(not k.startswith("nba:team:") for k in teams)
                 or any(not g.id.startswith("nba:game:") or teams.get(g.home.id)!=g.home or teams.get(g.away.id)!=g.away
-                       or (g.forecast and g.forecast.model_version not in models) for g in value.games)
+                       or (g.forecast and g.forecast.model_version not in models)
+                       or (g.advance_preview and (g.status!="scheduled" or g.date<=value.form_date or g.advance_preview.model_version not in models)) for g in value.games)
                 or len({(r.game_id,r.model_version) for r in value.history})!=len(value.history)
                 or any(r.game_id not in ids or r.model_version not in models or not r.forecast
                        or r.forecast.model_version!=r.model_version for r in value.history)):
@@ -83,11 +90,16 @@ class LiveProvider:
             return Snapshot(source="live",scenario="projection-missing",status="unavailable",
                 snapshot_at_utc=None,data_date=day,message="No valid live projection. Run a Phase 4 cycle and export it.",games=(),teams=())
         fresh=now-value.snapshot_at_utc<=timedelta(minutes=15)
-        games=value.games if fresh else tuple(g.model_copy(update={"forecast":None}) for g in value.games)
+        # Published advance estimates survive intraday schedule staleness only.
+        # Never show a preview on its own game date, nor on a later as-of date.
+        games=tuple(g.model_copy(update={
+            "forecast":g.forecast if fresh else None,
+            "advance_preview":g.advance_preview if day==value.form_date and g.date>day else None
+        }) for g in value.games)
         return Snapshot(source="live",scenario="local-candidate",status="ready" if fresh else "stale",
             snapshot_at_utc=value.snapshot_at_utc,data_date=day,games=games,teams=value.teams,
             message=("Live Hub snapshot and prospective local candidate forecasts; not deployment approved."
-                     if fresh else "Live schedule is stale; forecasts withheld. Run a fresh operational cycle and export."))
+                     if fresh else "Live schedule is stale; official forecasts withheld. Any advance previews are dated estimates, not confirmed fixtures. Refresh the operational cycle."))
 
     def snapshot(self):
         return self.view(self.read())
@@ -108,9 +120,12 @@ class LiveProvider:
         g=next((g for g in snap.games if g.id==game_id),None)
         if g is None:
             return None
-        current=snap.status=="ready" and g.date==value.form_date
+        current=(snap.status=="ready" and g.date==value.form_date) or bool(g.advance_preview)
+        past=value.past_forms.get(g.date)
+        forms=value.forms if current else past.forms if past else {}
+        players=value.players if current else past.players if past else {}
         return Matchup(source="live",game=g,
-            home_form=value.forms.get(g.home.id) if current else None,
-            away_form=value.forms.get(g.away.id) if current else None,
-            home_players=value.players.get(g.home.id,()) if current else (),
-            away_players=value.players.get(g.away.id,()) if current else ())
+            home_form=forms.get(g.home.id),
+            away_form=forms.get(g.away.id),
+            home_players=players.get(g.home.id,()),
+            away_players=players.get(g.away.id,()))

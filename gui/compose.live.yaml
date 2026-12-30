@@ -1,0 +1,26 @@
+services:
+  gui:
+    environment:
+      NBA_LAB_DATA_PROVIDER: live
+      NBA_LAB_LIVE_PROJECTION: /run/gui-projection/snapshot.json
+    volumes:
+      - gui-projections:/run/gui-projection:ro
+  publisher:
+    image: nba-prediction-lab-gui:local
+    profiles: [publish]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    network_mode: none
+    entrypoint: ["/app/gui/.venv/bin/python","-m","nba_lab_gui.import_projection"]
+    volumes:
+      - gui-projections:/var/lib/nba-lab
+      - type: bind
+        source: "${GUI_PROJECTION_DIR:?Set the exported projection directory}"
+        target: /run/gui-import
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  gui-projections:

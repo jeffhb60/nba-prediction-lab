@@ -173,3 +173,7 @@
     flex-wrap: wrap;
   }
 }
+.evidence-row { padding: .85rem; border-bottom: 1px solid var(--border); margin-bottom: .4rem; }
+.evidence-row summary { cursor: pointer; line-height: 1.8; overflow-wrap: anywhere; }
+.evidence-metric { display: inline-block; margin: 0 .8rem .2rem 0; font-size: .85rem; }
+.evidence-metric b { font-variant-numeric: tabular-nums; margin-left: .2rem; }

@@ -30,6 +30,8 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     sessions = Sessions(accounts, ttl, store=state)
     registry = RegistryPreview(provider)
+    from .research import ResearchArchive
+    archive = ResearchArchive(getattr(provider, "path", Path.home()/".nba-prediction-lab"/"gui-live"/"snapshot.json").parent)
     scheme = "https" if secure else "http"
     origins = {f"{scheme}://127.0.0.1:{port}", f"{scheme}://localhost:{port}"}
     storage = "sqlite" if state else "in-memory"
@@ -136,6 +138,24 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
             return report
         except RegistryConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.get("/api/v1/research")
+    def research_report(_: Account = Depends(current)):
+        if provider.snapshot().source != "live":
+            return {"available": False, "rows": [], "candidates": []}
+        return {"available": bool(value := archive.evaluation()),
+                **(value or {"rows": [], "candidates": []})}
+
+    @app.get("/api/v1/historical")
+    def historical(season: str = "", team: str = Query("", max_length=3),
+                   offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+                   _: Account = Depends(current)):
+        if provider.snapshot().source != "live":
+            return {"available": False, "seasons": [], "games": [], "total": 0}
+        seasons = archive.seasons()
+        value = archive.games(season or (seasons[0] if seasons else ""), team.upper(), offset, limit)
+        return {"available": value is not None, "seasons": seasons,
+                **(value or {"games": [], "total": 0})}
 
     @app.get("/api/v1/admin/status")
     def admin_status(account: Account = Depends(current)):

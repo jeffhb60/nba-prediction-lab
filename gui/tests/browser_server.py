@@ -18,6 +18,8 @@ if __name__ == "__main__":
         fixture=LiveTests()
         fixture.setUp()
         provider=fixture.project()
+        from test_research_projection import evidence
+        evidence(fixture.dest)
     else:
         provider=UnavailableLiveProvider(day) if scenario=="live" else SyntheticProvider(day,scenario=scenario)
     with TemporaryDirectory() as directory:

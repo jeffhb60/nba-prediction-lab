@@ -51,6 +51,7 @@ export function MatchupPage({
   const [m, setM] = useState<Matchup | null>(null),
     [error, setError] = useState("");
   const available = snapshot.games;
+  const estimate = m?.game.forecast ?? m?.game.advance_preview;
   useEffect(() => {
     let ok = true;
     setM(null);
@@ -113,24 +114,25 @@ export function MatchupPage({
             <p className="muted">
               {dateLabel(m.game.date)} · {gameTime(m.game)} · {m.game.status}
             </p>
-            <Probability game={m.game} />
+            <Probability game={{...m.game,forecast:estimate ?? null}} />
+            {!m.game.forecast && m.game.advance_preview && <p className="muted">Advance preview · assumes the game is played today, using only observed results. Recalculated daily; not scored as a pregame forecast.</p>}
             <div className="matchup-forecasts">
-              {m.game.forecast ? (
+              {estimate ? (
                 <>
                   <div>
                     <small>Predicted home margin</small>
-                    <h2>{signed(m.game.forecast.home_margin)}</h2>
+                    <h2>{signed(estimate.home_margin)}</h2>
                     <span>
-                      80% interval{" "}
-                      {m.game.forecast.margin_interval_80.join(" to ")}
+                      {m.game.advance_preview && !m.game.forecast ? "Reference interval (not horizon-calibrated)" : "80% interval"}{" "}
+                      {estimate.margin_interval_80.join(" to ")}
                     </span>
                   </div>
                   <div>
                     <small>Predicted total</small>
-                    <h2>{m.game.forecast.total.toFixed(1)}</h2>
+                    <h2>{estimate.total.toFixed(1)}</h2>
                     <span>
-                      80% interval{" "}
-                      {m.game.forecast.total_interval_80.join(" to ")}
+                      {m.game.advance_preview && !m.game.forecast ? "Reference interval (not horizon-calibrated)" : "80% interval"}{" "}
+                      {estimate.total_interval_80.join(" to ")}
                     </span>
                   </div>
                 </>
@@ -138,10 +140,10 @@ export function MatchupPage({
                 <p>Forecast not available for this fixture.</p>
               )}
             </div>
-            {m.game.forecast && (
+            {estimate && (
               <p className="muted text-xs">
-                Model: {m.game.forecast.model_version} · Created{" "}
-                {new Date(m.game.forecast.created_at_utc).toISOString()} ·
+                Model: {estimate.model_version} · Created{" "}
+                {new Date(estimate.created_at_utc).toISOString()} ·
                 {m.source === "live" ? "Local candidate; intervals are model estimates." : "Simulated estimates, not validated intervals."}
               </p>
             )}

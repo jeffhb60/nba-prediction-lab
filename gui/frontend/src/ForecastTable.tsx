@@ -86,24 +86,25 @@ export function ForecastTable({
               <td>
                 <span className={"fixture-status status-" + g.status}>
                   {g.status.replace("_", " ")}
+                  {!g.forecast && g.advance_preview && <small className="fixture-date">Advance preview</small>}
                 </span>
               </td>
-              {g.forecast ? (
+              {(g.forecast ?? g.advance_preview) ? (
                 <>
                   <td>
                     <div className="table-prob">
                       <span className="table-prob-track" aria-hidden="true">
                         <span
                           style={{
-                            width: percent(g.forecast.home_win_probability),
+                            width: percent((g.forecast ?? g.advance_preview)!.home_win_probability),
                           }}
                         />
                       </span>
-                      <span>{percent(g.forecast.home_win_probability)}</span>
+                      <span>{percent((g.forecast ?? g.advance_preview)!.home_win_probability)}</span>
                     </div>
                   </td>
-                  <td className="number">{signed(g.forecast.home_margin)}</td>
-                  <td className="number">{g.forecast.total.toFixed(1)}</td>
+                  <td className="number">{signed((g.forecast ?? g.advance_preview)!.home_margin)}</td>
+                  <td className="number">{(g.forecast ?? g.advance_preview)!.total.toFixed(1)}</td>
                 </>
               ) : (
                 <td colSpan={3} className="muted">

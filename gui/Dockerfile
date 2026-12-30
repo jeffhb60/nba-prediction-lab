@@ -13,7 +13,7 @@ WORKDIR /app/gui
 COPY pyproject.toml uv.lock README.md ./
 COPY backend ./backend
 RUN uv sync --locked --no-dev --python /usr/local/bin/python && \
-    mkdir -p /var/lib/nba-lab && touch /var/lib/nba-lab/.volume-initialized && chmod 700 /var/lib/nba-lab && chown -R 10001:10001 /var/lib/nba-lab
+    mkdir -p /var/lib/nba-lab /run/gui-projection && touch /var/lib/nba-lab/.volume-initialized && chmod 700 /var/lib/nba-lab /run/gui-projection && chown -R 10001:10001 /var/lib/nba-lab /run/gui-projection
 COPY --from=frontend /build/dist ./frontend/dist
 ENV NBA_LAB_STATE_DIR=/var/lib/nba-lab NBA_LAB_CONTAINER=1 PYTHONDONTWRITEBYTECODE=1
 USER 10001:10001

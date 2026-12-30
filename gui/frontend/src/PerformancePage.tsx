@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Snapshot } from "./contracts";
 import type { Metrics, PerformanceReport, Timing } from "./analyticsContracts";
 import { useReport } from "./useReport";
+import { ResearchEvidence } from "./ResearchPage";
 import { Empty } from "./components";
 import { AnalyticsChart } from "./AnalyticsChart";
 
@@ -51,7 +52,7 @@ function value(n: number | null, format: string) {
 function delta(n: number | null, format: string) {
   return n === null ? "—" : (n > 0 ? "+" : "") + value(n, format);
 }
-export function PerformancePage({
+function ProspectivePage({
   snapshot,
   onAuthLost,
 }: {
@@ -291,4 +292,12 @@ export function PerformancePage({
       )}
     </>
   );
+}
+
+export function PerformancePage(props:{snapshot:Snapshot;onAuthLost:()=>void}){
+  const [mode,setMode]=useState("research");
+  if(props.snapshot.source!=="live")return <ProspectivePage {...props}/>;
+  return <><div className="filter-bar"><button className={mode==="research"?"primary":"secondary"} onClick={()=>setMode("research")}>Historical and research</button>
+  <button className={mode==="live"?"primary":"secondary"} onClick={()=>setMode("live")}>Prospective performance</button></div>
+  {mode==="research"?<><div className="page-heading"><h1>Model performance</h1></div><ResearchEvidence onAuthLost={props.onAuthLost}/></>:<ProspectivePage {...props}/>}</>;
 }

@@ -57,6 +57,7 @@ class Game(Contract):
     home_score: int | None = None
     away_score: int | None = None
     forecast: Forecast | None = None
+    advance_preview: Forecast | None = None
 
 
 class Snapshot(Contract):

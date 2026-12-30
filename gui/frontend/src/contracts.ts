@@ -25,6 +25,7 @@ export type Game = {
   home_score: number | null;
   away_score: number | null;
   forecast: Forecast | null;
+  advance_preview?: Forecast | null;
 };
 export type Snapshot = {
   contract_version: "gui-v1";

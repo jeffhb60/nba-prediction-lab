@@ -54,10 +54,10 @@ export function sortGames(
     key === "time"
       ? (g.scheduled_start_utc ? Date.parse(g.scheduled_start_utc) : undefined)
       : key === "probability"
-        ? g.forecast?.home_win_probability
+        ? (g.forecast ?? g.advance_preview)?.home_win_probability
         : key === "margin"
-          ? g.forecast?.home_margin
-          : g.forecast?.total;
+          ? (g.forecast ?? g.advance_preview)?.home_margin
+          : (g.forecast ?? g.advance_preview)?.total;
   return [...games].sort((a, b) => {
     const av = value(a),
       bv = value(b);

@@ -3,6 +3,7 @@ import type { Session, Snapshot } from "./contracts";
 import type { RegistryAction, RegistryReport } from "./analyticsContracts";
 import { api, ApiError } from "./api";
 import { useReport } from "./useReport";
+import { ResearchEvidence } from "./ResearchPage";
 import { Empty, Tag } from "./components";
 
 const labels: Record<RegistryAction, string> = {
@@ -64,10 +65,7 @@ export function RegistryPage({
   if (snapshot.source === "live") return (
     <>
       <div className="page-heading"><div><h1>Model registry</h1><p>Read-only local candidate inventory</p></div><Tag tone="neutral">Not deployed</Tag></div>
-      {!data?.available ? <Empty message={error || data?.message || "Loading model inventory…"} /> :
-        <div className="analytics-models">{data.models.map(m =>
-          <section className="panel model-tile" key={m.version}><h2>{m.version}</h2><p className="muted">{m.family}</p><p>{m.description}</p></section>
-        )}</div>}
+      <ResearchEvidence onAuthLost={onAuthLost} registry />
     </>
   );
   return (

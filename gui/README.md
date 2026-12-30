@@ -101,3 +101,7 @@ ledger survives branch changes. See [Phase 5E](../docs/development/PHASE_5E.md).
 Synthetic mode remains explicit: `-Provider synthetic`. The GUI refreshes
 its local projection every 30 seconds; this does not refresh the Hub or
 issue new forecasts.
+
+### Phase 5F
+
+See [historical research, advance previews and Docker live projections](../docs/development/PHASE_5F.md).

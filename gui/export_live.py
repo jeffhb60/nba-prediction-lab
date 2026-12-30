@@ -304,7 +304,30 @@ def projection(root, clock=None, read_rows=parquet):
         models.setdefault(version,dict(version=version,family=role,description="Local candidate; no deployment approval"))
     games=[game(f,quotes.get(gid) if f["status"] not in ("cancelled","postponed") else None) for gid,f in rows.items()]
     forms,players=forms_from_logs(root,receipt,rows,read_rows)
-    return dict(form_date=receipt["cutoff"],forms=forms,players=players,contract_version="gui-live-v1",source="live", snapshot_at_utc=receipt["schedule_observed_at"],
+    # Same audited source, strict earlier-date cutoff for each completed date.
+    cached_logs = {}
+    def cached_read(path):
+        if path not in cached_logs:
+            cached_logs[path] = read_rows(path)
+        return cached_logs[path]
+    past_forms = {}
+    for day in sorted({f["game_date"] for f in rows.values()
+                       if f["status"]=="final" and f["game_date"]<receipt["cutoff"]}):
+        f, p = forms_from_logs(root,dict(receipt,cutoff=day),rows,cached_read)
+        past_forms[day] = dict(forms=f,players=p)
+    previews = {}
+    if receipt.get("preview_policy") == "frozen-as-if-today-v1":
+        for gid,p in receipt["advance_previews"].items():
+            fixture=rows.get(gid)
+            require(fixture==p["fixture"] and fixture["status"]=="scheduled"
+                    and fixture["game_date"]>receipt["cutoff"],"Invalid advance preview identity")
+            estimate=forecast(dict(predictions=p["predictions"],model=receipt["model"],
+                                   created_at_utc=receipt["capture_finished"]),"champion")
+            previews[gid]=estimate
+    for g in games:
+        if g["id"] in previews:
+            g["advance_preview"]=previews[g["id"]]
+    return dict(form_date=receipt["cutoff"],forms=forms,players=players,past_forms=past_forms,contract_version="gui-live-v1",source="live", snapshot_at_utc=receipt["schedule_observed_at"],
                 exported_at_utc=stamp(now), season=receipt["season"],
                 games=games, teams=list(TEAMS.values()), history=history, models=list(models.values()))
 
