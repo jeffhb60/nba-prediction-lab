@@ -4,6 +4,9 @@ import { api, ApiError } from "./api";
 import type { Matchup, Snapshot, Team, PlayerForm } from "./contracts";
 import { dateLabel, gameTime, signed } from "./logic";
 import { Empty, Probability, TeamLine } from "./components";
+import { HistoricalPage } from "./ResearchPage";
+import { Dates } from "./Scorecard";
+import { datePlus, selectGames } from "./logic";
 import { EfficiencyChart } from "./Chart";
 function PlayerTable({ players, team, live }: { players: PlayerForm[]; team: Team; live: boolean }) {
   return (
@@ -50,7 +53,13 @@ export function MatchupPage({
 }) {
   const [m, setM] = useState<Matchup | null>(null),
     [error, setError] = useState("");
-  const available = snapshot.games;
+  const [scope,setScope]=useState("season"),[query,setQuery]=useState("");
+  const [start,setStart]=useState(""),[end,setEnd]=useState("");
+  const available=selectGames(snapshot,"all",query,scope==="past"?"final":"all")
+    .filter(g=>(!start||g.date>=start&&g.date<=(end||start))&&
+      (scope!=="future"||g.status==="scheduled"&&g.date>=snapshot.data_date&&g.date<=datePlus(snapshot.data_date,98)))
+    .sort((a,b)=>b.date.localeCompare(a.date)||(b.scheduled_start_utc??"").localeCompare(a.scheduled_start_utc??"")||a.id.localeCompare(b.id));
+  const active=available.some(g=>g.id===id)?id:"";
   const completeScore = m?.game.status==="final" && m.game.home_score!==null && m.game.away_score!==null;
   const actualMargin = completeScore && m ? m.game.home_score!-m.game.away_score! : null;
   const estimate = m?.game.forecast ?? m?.game.advance_preview;
@@ -58,7 +67,7 @@ export function MatchupPage({
     let ok = true;
     setM(null);
     setError("");
-    if (id)
+    if (id && scope!=="archive")
       api<Matchup>("/matchups/" + encodeURIComponent(id))
         .then((v) => {
           if (ok) setM(v);
@@ -72,7 +81,7 @@ export function MatchupPage({
     return () => {
       ok = false;
     };
-  }, [id, snapshot, onAuthLost]);
+  }, [id, snapshot, onAuthLost, scope]);
   return (
     <>
       <div className="page-heading">
@@ -86,24 +95,30 @@ export function MatchupPage({
           <h1>Matchup analysis</h1>
 
         </div>
-        <select
-          aria-label="Select matchup"
-          value={id}
-          onChange={(e) => open(e.target.value)}
-        >
-          <option value="">Choose a game</option>
-          {available.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.date} · {g.away.abbreviation} @ {g.home.abbreviation}
-            </option>
-          ))}
-        </select>
       </div>
-      {!id ? (
-        <Empty message="Select a matchup to get started." />
+      <div className="filter-bar analytics-filters">
+        <label>Schedule<select value={scope} onChange={e=>setScope(e.target.value)}>
+          <option value="season">All current season</option><option value="past">Completed</option><option value="future">Next 14 weeks</option>
+          {snapshot.source==="live"&&<option value="archive">Earlier seasons</option>}
+        </select></label>
+        {scope!=="archive"&&<>
+          <Dates start={start} end={end} change={(a,b)=>{setStart(a);setEnd(a?b:"")}}/>
+          <label>Team<input type="search" placeholder="City, name or code" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+          <button className="secondary" onClick={()=>{setStart("");setEnd("");setQuery("");setScope("season")}}>Clear filters</button>
+        </>}
+      </div>
+      {scope==="archive"?<HistoricalPage initial="2025-26" onAuthLost={onAuthLost}/>:<>
+      <details className="game-list" open={!active}>
+        <summary>{active?"Change matchup":"Choose a game"} · {available.length} games</summary>
+        <div>{available.map(g=><button key={g.id} aria-pressed={id===g.id} onClick={e=>{e.currentTarget.closest("details")!.open=false;open(g.id)}}>
+          <span>{g.date}</span><b>{g.away.abbreviation} @ {g.home.abbreviation}</b><span>{g.status==="final"&&g.away_score!=null&&g.home_score!=null?g.away_score+" – "+g.home_score:gameTime(g)}</span><small>{g.status}</small>
+        </button>)}</div>
+      </details></>}
+      {scope==="archive"?null:!active ? (
+        !available.length&&<Empty message="No games match these filters."/>
       ) : error ? (
         <Empty message={error} />
-      ) : !m ? (
+      ) : !m || m.game.id!==id ? (
         <Empty message="Loading matchup…" />
       ) : (
         <>

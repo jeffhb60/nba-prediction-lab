@@ -70,7 +70,7 @@ function ProspectivePage({
     <>
       <div className="page-heading">
         <div>
-          <h1>Model performance</h1>
+          <h1>Model diagnostics</h1>
           <p>{snapshot.source === "live" ? "Compare prospective candidate forecasts on the same timing cohort." : "Compare paired synthetic forecasts on the same timing cohort."}</p>
         </div>
       </div>
@@ -299,5 +299,5 @@ export function PerformancePage(props:{snapshot:Snapshot;onAuthLost:()=>void}){
   if(props.snapshot.source!=="live")return <ProspectivePage {...props}/>;
   return <><div className="filter-bar"><button className={mode==="research"?"primary":"secondary"} onClick={()=>setMode("research")}>Historical and research</button>
   <button className={mode==="live"?"primary":"secondary"} onClick={()=>setMode("live")}>Prospective performance</button></div>
-  {mode==="research"?<><div className="page-heading"><h1>Model performance</h1></div><ResearchEvidence onAuthLost={props.onAuthLost}/></>:<ProspectivePage {...props}/>}</>;
+  {mode==="research"?<><div className="page-heading"><h1>Model diagnostics</h1></div><ResearchEvidence onAuthLost={props.onAuthLost}/></>:<ProspectivePage {...props}/>}</>;
 }

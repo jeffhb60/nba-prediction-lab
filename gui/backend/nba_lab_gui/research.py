@@ -59,13 +59,24 @@ class ResearchArchive:
     def seasons(self):
         return [s for s in reversed(SEASONS) if (self.directory/f"season-{s}.json").is_file()]
 
-    def games(self, season, team, offset, limit):
+    def games(self, season, team, offset, limit, q="", start="", end="", minimum=0, total=0):
         if season not in SEASONS:
             return None
         value=self.read(f"season-{season}.json")
         if not value or value.get("contract")!="historical-v1" or value.get("season")!=season:
             return None
-        matches=[g for g in value["games"] if not team or any(team==g[k]["team"]["abbreviation"] for k in ("home","away"))]
+        def include(g):
+            sides = [g[k]["team"] for k in ("home","away")]
+            if team and not any(team == t["abbreviation"] for t in sides):
+                return False
+            if (start and g["date"] < start) or (end and g["date"] > end):
+                return False
+            if max(g["home_score"], g["away_score"]) < minimum or g["home_score"] + g["away_score"] < total:
+                return False
+            names = " ".join([g["id"], g["date"]] + [t.get(k,"") for t in sides for k in ("city","name","abbreviation")]).casefold()
+            return all(token in names for token in q.casefold().split())
+        matches = sorted((g for g in value["games"] if include(g)),
+                         key=lambda g: (g["date"], g["id"]), reverse=True)
         return dict(season=season,total=len(matches),games=matches[offset:offset+limit],
                     coverage=value.get("coverage",{}),backtest_models=value.get("backtest_models",{}),
                     replay_version=value.get("replay_version"),replay_through=value.get("replay_through"))

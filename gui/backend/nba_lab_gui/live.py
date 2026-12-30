@@ -90,7 +90,7 @@ class LiveProvider:
             return Snapshot(source="live",scenario="projection-missing",status="unavailable",
                 snapshot_at_utc=None,data_date=day,message="No valid live projection. Run a Phase 4 cycle and export it.",games=(),teams=())
         fresh = day == value.form_date and now - value.snapshot_at_utc <= timedelta(hours=24)
-        horizon = min(day, value.form_date) + timedelta(days=14)
+        horizon = min(day, value.form_date) + timedelta(weeks=14)
         # A published quote is immutable evidence, not a request to issue a new forecast.
         # Older estimates remain dated; never show an advance preview past its scheduled start.
         games=tuple(g.model_copy(update={
@@ -99,7 +99,7 @@ class LiveProvider:
         }) for g in value.games)
         return Snapshot(source="live",scenario="local-candidate",status="ready" if fresh else "stale",
             snapshot_at_utc=value.snapshot_at_utc,data_date=day,games=games,teams=value.teams,
-            message=(f"Data as of {value.form_date}; game-day and 14-day advance estimates."
+            message=(f"Data as of {value.form_date}; game-day and up to 14 weeks of advance estimates."
                      if fresh else f"Showing saved estimates from {value.form_date}. Daily refresh pending; schedule and form may have changed."))
 
     def snapshot(self):

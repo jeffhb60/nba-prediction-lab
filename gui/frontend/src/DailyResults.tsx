@@ -9,7 +9,7 @@ const pct = (v: number | null) => v===null?"—":(v*100).toFixed(1)+"%";
 const num = (v: number | null, signed=false) => v===null?"—":(signed && v>0?"+":"")+v.toFixed(1);
 const scopeLabel: Record<string,string> = {backtest:"Chronological backtest",holdout:"Independent holdout",replay:"Retrospective replay"};
 
-export function DailyResults({records}:{records: DailyRecord[]}) {
+export function DailyResults({records,showSummary=true}:{records: DailyRecord[];showSummary?:boolean}) {
   const rows = dailyRows(records);
   const summary = new Set(records.map(r=>r.group)).size===1
     ? dailyRows(records.map(r=>({...r,date:"all"})))[0] : undefined;
@@ -21,7 +21,7 @@ export function DailyResults({records}:{records: DailyRecord[]}) {
   return <section className="daily-section">
     <div className="section-heading"><h2>Daily performance</h2><span className="muted">Select a date to review individual games</span></div>
     <p className="quiet-note">Home MOV = home score − away score. MAE is average absolute prediction error; bias is predicted minus actual. Missing forecasts are excluded, not counted as losses.</p>
-    {summary&&<div className="daily-kpis" aria-label="Selected period results">
+    {showSummary&&summary&&<div className="daily-kpis" aria-label="Selected period results">
       <div><small>Winner accuracy</small><strong>{pct(summary.accuracy)}</strong><span>{summary.correct} correct · {summary.incorrect} incorrect</span></div>
       <div><small>Avg. predicted home MOV</small><strong>{num(summary.predicted,true)}</strong><span>{summary.margins} paired estimates</span></div>
       <div><small>Avg. actual home MOV</small><strong>{num(summary.actual,true)}</strong><span>Same paired games</span></div>

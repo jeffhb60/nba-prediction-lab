@@ -12,9 +12,9 @@ type Player = {id:string;name:string;minutes:number;points:number;rebounds:numbe
 type Side = {team:{abbreviation:string;name:string}; wins:number|null;losses:number|null;form:Record<string,number|null>;players?:Player[]};
 type Game = {id:string;date:string;home:Side;away:Side;home_score:number;away_score:number;holdout?:Record<string,number|null>;backtest?:Record<string,number|null>;replay?:Record<string,number|null>;predictors?:Record<string,number|null>};
 type Archive = {available:boolean;seasons:string[];season?:string;total:number;games:Game[];coverage?:Record<string,{missing:number;total:number}>;backtest_models?:Record<string,{name:string;run_id:string}>;replay_version?:string;replay_through?:string};
-function useData<T>(path:string,onAuthLost:()=>void){
+export function useData<T>(path:string,onAuthLost:()=>void){
   const [data,setData]=useState<T|null>(null),[error,setError]=useState("");
-  useEffect(()=>{let active=true;setData(null);setError("");api<T>(path).then(d=>{if(active)setData(d)}).catch(e=>{
+  useEffect(()=>{let active=true;setData(null);setError("");if(!path)return;api<T>(path).then(d=>{if(active)setData(d)}).catch(e=>{
     if(active){if(e instanceof ApiError && e.status===401)onAuthLost();else setError("Unable to load published evidence.");}
   });return()=>{active=false}},[path,onAuthLost]);
   return {data,error};
@@ -100,17 +100,28 @@ function PredictorDetails({values,coverage}:{values:Record<string,number|null>;c
       <tbody>{keys.map(k=><tr key={k}><th>{label(k)}</th><td>{number(values[k])}</td><td>{coverage?.[k] ? (100*coverage[k].missing/coverage[k].total).toFixed(1)+"%" : "—"}</td><td>{nullReason(k,values)||"Available"}</td></tr>)}</tbody></table></div>
   </details>;
 }
-export function HistoricalPage({onAuthLost}:{onAuthLost:()=>void}){
-  const [season,setSeason]=useState(""),[team,setTeam]=useState(""),[offset,setOffset]=useState(0);
-  const {data,error}=useData<Archive>("/historical?season="+season+"&team="+encodeURIComponent(team)+"&offset="+offset,onAuthLost);
-  return <><div className="page-heading"><div><h1>Historical games</h1><p>Completed games, prior-date features and archived out-of-sample estimates.</p></div></div>
-    <div className="filter-bar"><label>Season<select value={season||data?.season||""} onChange={e=>{setSeason(e.target.value);setOffset(0)}}>{!data?.seasons.length&&<option value={season}>{season||"Latest available"}</option>}{data?.seasons.map(s=><option key={s}>{s}</option>)}</select></label>
-      <label>Team abbreviation<input maxLength={3} value={team} onChange={e=>{setTeam(e.target.value);setOffset(0)}}/></label></div>
+export function HistoricalPage({onAuthLost,initial=""}:{onAuthLost:()=>void;initial?:string}){
+  const [season,setSeason]=useState(initial),[team,setTeam]=useState(""),[offset,setOffset]=useState(0);
+  const [start,setStart]=useState(""),[end,setEnd]=useState(""),[minimum,setMinimum]=useState(""),[total,setTotal]=useState("");
+  const params=new URLSearchParams({season,q:team,start,end:end||start,minimum:minimum||"0",total:total||"0",offset:String(offset)});
+  const {data,error}=useData<Archive>("/historical?"+params,onAuthLost);
+  const [choices,setChoices]=useState<string[]>([]);
+  useEffect(()=>{if(data)setChoices(data.seasons)},[data]);
+  return <>{!initial&&<div className="page-heading"><h1>Historical games</h1></div>}
+    <div className="filter-bar analytics-filters" onChange={()=>setOffset(0)}>
+      <label>Season<select value={season||data?.season||choices[0]||""} onChange={e=>{setSeason(e.target.value);setStart("");setEnd("")}}>{choices.map(s=><option key={s}>{s}</option>)}</select></label>
+      <label>Search games<input maxLength={80} value={team} onChange={e=>setTeam(e.target.value)} placeholder="Team, opponent or game ID"/></label>
+      <label>Date<input type="date" value={start} onChange={e=>{setStart(e.target.value);if(!e.target.value||end<e.target.value)setEnd("")}}/></label>
+      <label>Through (optional)<input type="date" min={start} disabled={!start} value={end} onChange={e=>setEnd(e.target.value)}/></label>
+      <label>Either team scored at least<input type="number" min="0" max="500" value={minimum} onChange={e=>setMinimum(e.target.value)}/></label>
+      <label>Combined points at least<input type="number" min="0" max="1000" value={total} onChange={e=>setTotal(e.target.value)}/></label>
+      <button className="secondary" onClick={()=>{setOffset(0);setTeam("");setStart("");setEnd("");setMinimum("");setTotal("")}}>Clear filters</button>
+    </div>
     {!data?.available?<Empty message={error||(data?"No historical season projection available.":"Loading historical games…")}/>:<>
       <p className="muted">{data.total} games · Actual scores are results, not forecasts.</p>
       {data.replay_through&&<p className="muted">Replay through {data.replay_through} · {data.replay_version}</p>}
       <p className="muted">Rolling windows require sufficient prior games. Blank values remain missing, not zero.</p>
-      {data.games.map(g=><details className="panel evidence-row" key={g.id}><summary>{g.date} · {g.away.team.name} {g.away_score} @ {g.home.team.name} {g.home_score}</summary>
+      {data.games.map(g=><details className="panel evidence-row" key={g.id}><summary>{g.date} · {g.away.team.name} {g.away_score} @ {g.home.team.name} {g.home_score} <Grade game={g}/></summary>
         <div className="table-scroll"><table className="data-table"><thead><tr><th>{g.away.team.abbreviation}</th><th>Pregame metric</th><th>{g.home.team.abbreviation}</th></tr></thead>
           <tbody><tr><td>{g.away.wins==null?"—":g.away.wins+"–"+g.away.losses}</td><th>Season record entering game</th><td>{g.home.wins==null?"—":g.home.wins+"–"+g.home.losses}</td></tr>
           {Object.keys({...g.home.form,...g.away.form}).map(k=><tr key={k}><td>{number(g.away.form[k])}</td><th>{label(k)}</th><td>{number(g.home.form[k])}</td></tr>)}</tbody></table></div>
@@ -123,4 +134,13 @@ export function HistoricalPage({onAuthLost}:{onAuthLost:()=>void}){
       <div className="registry-actions"><button className="secondary" disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-25))}>Previous</button><button className="secondary" disabled={offset+25>=data.total} onClick={()=>setOffset(offset+25)}>Next</button></div>
     </>}
   </>;
+}
+
+function Grade({game:g}:{game:Game}){
+  const v=g.holdout??g.backtest??g.replay;
+  const p=v?.champion_home_win,m=v?.champion_margin;
+  const actual=g.home_score-g.away_score;
+  if(p==null||!actual)return <small>Unscored</small>;
+  const right=(p>=.5)===(actual>0);
+  return <span className={right?"result-good":"result-bad"}> · {right?"Correct":"Incorrect"} · Pick {p>=.5?g.home.team.abbreviation:g.away.team.abbreviation}{m!=null&&" · Margin error "+Math.abs(m-actual).toFixed(1)+" pts"}</span>
 }

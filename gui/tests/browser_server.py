@@ -20,6 +20,14 @@ if __name__ == "__main__":
         provider=fixture.project()
         from test_research_projection import evidence
         evidence(fixture.dest)
+        from test_live_projection import export
+        import json
+        doc=json.loads((fixture.dest.parent/"season-2024-25.json").read_text())["payload"]
+        doc["season"]="2025-26"
+        game=doc["games"][0]
+        game["date"]="2025-10-29"
+        game["holdout"]=game.pop("backtest")
+        export.publish(fixture.dest.parent/"season-2025-26.json",doc)
     else:
         provider=UnavailableLiveProvider(day) if scenario=="live" else SyntheticProvider(day,scenario=scenario)
     with TemporaryDirectory() as directory:

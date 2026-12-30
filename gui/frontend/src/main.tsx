@@ -8,7 +8,6 @@ import {
   ChevronRight,
   CircleAlert,
   LayoutDashboard,
-  History,
   ChartLine,
   Layers,
   LogOut,
@@ -25,7 +24,8 @@ import { Empty, Tag } from "./components";
 import { Login } from "./Login";
 import { MatchupPage } from "./MatchupPage";
 import { HistoricalPage } from "./ResearchPage";
-import { HistoryPage } from "./HistoryPage";
+import { Scorecard, Dates } from "./Scorecard";
+import {datePlus} from "./logic";
 import { PerformancePage } from "./PerformancePage";
 import { RegistryPage } from "./RegistryPage";
 import { AdminState } from "./AdminState";
@@ -35,13 +35,14 @@ import { ThemeProvider, ThemeToggle } from "./theme";
 import "./style.css";
 import "./analytics.css";
 import "./refinement.css";
+import "./light.css";
 const nav = [
   { key: "dashboard", label: "Overview", icon: LayoutDashboard },
   { key: "predictions", label: "Predictions", icon: CalendarDays },
   { key: "matchup", label: "Matchup analysis", icon: ChartNoAxesCombined },
-  { key: "history", label: "Prediction history", icon: History },
+  { key: "results", label: "Model performance", icon: ChartLine },
   { key: "historical", label: "Historical games", icon: CalendarDays },
-  { key: "performance", label: "Model performance", icon: ChartLine },
+  { key: "performance", label: "Model diagnostics", icon: ChartLine },
   { key: "registry", label: "Model registry", icon: Layers },
   { key: "health", label: "System status", icon: Activity },
 ];
@@ -53,7 +54,7 @@ function App() {
     [busy, setBusy] = useState(false),
     [menu, setMenu] = useState(false),
     [hash, setHash] = useState(location.hash.slice(1) || "dashboard"),
-    [day, setDay] = useState(""),
+    [until,setUntil]=useState(""), [day, setDay] = useState(""),
     [query, setQuery] = useState(""),
     [status, setStatus] = useState("all");
   const forget = useCallback(() => {
@@ -63,7 +64,7 @@ function App() {
   const login = useCallback((s: Session) => {
     setSession(s);
     setSnapshot(null);
-    setDay("");
+    setDay("");setUntil("");
     setError("");
   }, []);
   const refresh = useCallback(async () => {
@@ -132,7 +133,7 @@ function App() {
     : [];
   const summary = slateSummary(today);
   const games = snapshot
-    ? selectGames(snapshot, day || snapshot.data_date, query, status)
+    ? selectGames(snapshot, until?"all":day || snapshot.data_date, query, status).filter(g=>!until||g.date>=day&&g.date<=until)
     : [];
   return (
     <div className="app-shell">
@@ -327,30 +328,10 @@ function App() {
                       {snapshot.source === "live" && <p>Advance estimates use the latest observed form; accuracy may decline further out.</p>}
                     </div>
                   </div>
-                  <PredictionDaySummary snapshot={snapshot} day={day || snapshot.data_date} openDay={setDay} onAuthLost={forget}/>
+                  <PredictionDaySummary snapshot={snapshot} day={until&&until!==day?"all":day || snapshot.data_date} openDay={d=>{setDay(d);setUntil("")}} onAuthLost={forget}/>
                   <div className="filter-bar">
-                    <label>
-                      Date
-                      <select
-                        value={day}
-                        onChange={(e) => setDay(e.target.value)}
-                      >
-                        <option value="next14">Next 14 days</option>
-                        <option value="all">All dates</option>
-                        {[
-                          ...new Set([
-                            snapshot.data_date,
-                            ...snapshot.games.map((g) => g.date),
-                          ]),
-                        ]
-                          .sort()
-                          .map((d) => (
-                            <option key={d} value={d}>
-                              {dateLabel(d)}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
+                    <Dates start={day.includes("-")?day:""} end={until} change={(a,b)=>{setDay(a||"all");setUntil(a?b:"")}}/>
+                    <button className="secondary" onClick={()=>{setDay(snapshot.data_date);setUntil(datePlus(snapshot.data_date,98))}}>Next 14 weeks</button>
                     <label>
                       Status
                       <select
@@ -379,7 +360,7 @@ function App() {
                     <button
                       className="secondary"
                       onClick={() => {
-                        setDay(snapshot.source === "live" ? "next14" : snapshot.data_date);
+                        setUntil("");setDay(snapshot.source === "live" ? "next14" : snapshot.data_date);
                         setStatus("all");
                         setQuery("");
                       }}
@@ -387,12 +368,12 @@ function App() {
                       Reset filters
                     </button>
                   </div>
-                  <p className="muted result-count">{games.length} games</p>
+                  <p className="muted result-count">{games.length} games{day==="next14"?" · Today and the next 14 days":""}</p>
                   {games.length ? (
                     <ForecastTable
                       games={games}
                       open={open}
-                      showDate={day === "all" || day === "next14"}
+                      showDate={!!until || day === "all" || day === "next14"}
                     />
                   ) : (
                     <Empty message="No games match your filters." />
@@ -407,8 +388,8 @@ function App() {
                   onAuthLost={forget}
                 />
               )}
-              {page === "history" && (
-                <HistoryPage snapshot={snapshot} onAuthLost={forget} />
+              {page === "results" && (
+                <Scorecard snapshot={snapshot} onAuthLost={forget} />
               )}
               {page === "historical" && <HistoricalPage onAuthLost={forget} />}
               {page === "performance" && (

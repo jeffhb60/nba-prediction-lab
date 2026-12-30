@@ -12,7 +12,7 @@ async function login(page: Page, role: "admin" | "viewer" = "viewer") {
     page.getByRole("heading", { name: "Forecast overview" }),
   ).toBeVisible();
 }
-test("history pagination and filters, separate performance cohorts and charts", async ({
+test("primary results and filters, separate performance cohorts and charts", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -22,22 +22,14 @@ test("history pagination and filters, separate performance cohorts and charts", 
     if (!r.url().startsWith("http://127.0.0.1:18502/")) external.push(r.url());
   });
   await login(page);
-  await page.getByRole("link", { name: "Prediction history" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Prediction history" }),
-  ).toBeVisible();
-  await expect(page.locator(".data-table tbody tr")).toHaveCount(20);
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(page.locator(".pager:not(.daily-pager)")).toContainText("Page 2");
-  await page.getByLabel("History window").selectOption("7");
-  await expect(page.locator(".pager:not(.daily-pager)")).toContainText("Page 1");
-  await page.getByLabel("Timing evidence").selectOption("schedule_only");
-  await expect(page.locator(".data-table tbody tr").first()).toContainText(
-    "Schedule only",
-  );
-  await page.getByLabel("Team search").fill("not-a-real-team");
-  await expect(page.getByText("No records match your filters.")).toBeVisible();
   await page.getByRole("link", { name: "Model performance" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Model performance" }),
+  ).toBeVisible();
+  await expect(page.locator(".trend svg").first()).toBeVisible();
+  await page.getByLabel("Date",{exact:true}).fill("2030-01-01");
+  await expect(page.getByText("No scored forecasts for these dates.").first()).toBeVisible();
+  await page.getByRole("link", { name: "Model diagnostics" }).click();
   await expect(
     page.getByRole("heading", { name: "Head-to-head metrics" }),
   ).toBeVisible();
@@ -99,8 +91,8 @@ test("mobile analytics and unavailable states", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("link", { name: "Prediction history" }).click();
-  await expect(page.locator(".data-table tbody tr")).toHaveCount(20);
+  await page.getByRole("link", { name: "Model performance" }).click();
+  await expect(page.locator(".trend svg").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );
@@ -109,9 +101,9 @@ test("mobile analytics and unavailable states", async ({ page }) => {
   await page.getByLabel("Password").fill("disposable-browser-test");
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("link", { name: "Model performance" }).click();
+  await page.getByRole("link", { name: "Model diagnostics" }).click();
   await expect(
-    page.getByRole("heading", { name: "Model performance" }),
+    page.getByRole("heading", { name: "Model diagnostics" }),
   ).toBeVisible();
   await expect(
     page.getByText("Simulated stale snapshot. Forecasts are withheld."),

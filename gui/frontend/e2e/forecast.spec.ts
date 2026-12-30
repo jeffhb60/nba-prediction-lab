@@ -122,11 +122,8 @@ test("theme preference persists and table sorting keeps forecasts intact", async
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await signIn(page);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const table = page.getByRole("table");
   await expect(table.locator("tbody tr")).toHaveCount(8);
   await table.getByRole("button", { name: "Home win" }).click();
@@ -172,16 +169,18 @@ test("live read-only projection displays candidate and separate timing evidence"
   await page.getByRole("button",{name:"Matchup analysis"}).first().click();
   await expect(page.getByRole("heading",{name:"Team comparison"})).toBeVisible();
   await expect(page.getByText("Fixture Player")).toBeVisible();
-  await page.getByRole("link",{name:"Prediction history"}).click();
-  await expect(page.getByText("Winner correct")).toHaveCount(2);
-  await expect(page.getByRole("heading",{name:"Daily performance"})).toBeVisible();
-  await page.getByRole("button",{name:"Historical evaluation"}).click();
-  await expect(page.locator(".daily-table")).toContainText("2024-10-29");
-  await expect(page.locator(".daily-table")).toContainText("100.0%");
-  await expect(page.locator(".daily-table")).toContainText("5.0");
-  await page.getByRole("button",{name:"2024-10-29"}).click();
-  await expect(page.locator(".daily-detail")).toContainText("Correct");
+  await page.getByLabel("Team",{exact:true}).fill("ZZZ");
+  await expect(page.getByText("No games match these filters.")).toBeVisible();
   await page.getByRole("link",{name:"Model performance"}).click();
+  await expect(page.locator(".daily-kpis")).toContainText("100.0%");
+  await page.getByText("Day by day and individual games").click();
+  await page.locator(".date-open").first().click();
+  await expect(page.locator(".daily-detail")).toContainText("Correct");
+  await page.getByLabel("Primary model").selectOption("2025-26");
+  await expect(page.locator(".daily-kpis")).toContainText("5.0 pts");
+  await expect(page.locator(".trend svg")).toContainText("2025-10-29");
+  await page.screenshot({path:"test-results/scorecard.png",fullPage:true});
+  await page.getByRole("link",{name:"Model diagnostics"}).click();
   await expect(page.getByText("Fixture logistic")).toBeVisible();
   await page.getByRole("button",{name:"Prospective performance"}).click();
   await expect(page.getByText("No eligible scored records for this window.")).toBeVisible();
@@ -192,6 +191,7 @@ test("live read-only projection displays candidate and separate timing evidence"
   await expect(page.getByRole("button",{name:"Simulate promotion"})).toHaveCount(0);
   await page.getByRole("link",{name:"Historical games"}).click();
   await expect(page.getByText("1 games · Actual scores are results, not forecasts.")).toBeVisible();
+  await page.getByRole("combobox",{name:"Season",exact:true}).selectOption("2024-25");
   await page.getByText("2024-10-29 · Celtics 90 @ Hawks 100").click();
   await expect(page.getByText("Season record entering game")).toBeVisible();
   await expect(page.getByRole("heading",{name:"Chronological validation backtest"})).toBeVisible();

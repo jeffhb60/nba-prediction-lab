@@ -8,7 +8,7 @@ import {
 import { Moon, Sun } from "lucide-react";
 
 export type Theme = "dark" | "light";
-const key = "nba-lab-theme";
+const key = "nba-lab-theme-v2";
 const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
   theme: "dark",
   toggle: () => {},
@@ -17,9 +17,9 @@ const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      return localStorage.getItem(key) === "light" ? "light" : "dark";
+      return localStorage.getItem(key) === "dark" ? "dark" : "light";
     } catch {
-      return "dark";
+      return "light";
     }
   });
   useLayoutEffect(() => {

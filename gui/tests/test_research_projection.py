@@ -72,9 +72,24 @@ class ResearchTests(unittest.TestCase):
         self.assertIsNotNone(stale.matchup(future["id"]).game.advance_preview)
         next_day=LiveProvider(self.f.dest,lambda:fixture.NOW+timedelta(days=1))
         self.assertIsNotNone(next_day.matchup(future["id"]).game.advance_preview)
-        blob["games"].append(dict(future,id="nba:game:outside",date="2027-01-13",
-                                  scheduled_start_utc="2027-01-13T23:00:00Z"))
+        blob["games"].append(dict(future,id="nba:game:outside",date="2027-04-07",
+                                  scheduled_start_utc="2027-04-07T23:00:00Z"))
         fixture.export.publish(self.f.dest,blob)
         self.assertIsNone(self.live.matchup("nba:game:outside").game.advance_preview)
         after_tipoff=LiveProvider(self.f.dest,lambda:fixture.NOW+timedelta(days=3))
         self.assertIsNone(after_tipoff.matchup(future["id"]).game.advance_preview)
+
+class SeasonSearchTests(unittest.TestCase):
+    def test_holdout_search_before_pagination(self):
+        from unittest.mock import patch
+        archive=ResearchArchive(Path("."))
+        def game(i):
+            return dict(id=str(i),date=f"2025-11-{i:02d}",home={"team":{"name":"Hawks","abbreviation":"ATL"}},
+                away={"team":{"name":"Celtics","abbreviation":"BOS"}},home_score=100+i,away_score=99,
+                holdout={"champion_home_win":.6,"champion_margin":4})
+        value=dict(contract="historical-v1",season="2025-26",games=[game(i) for i in range(1,29)])
+        with patch.object(ResearchArchive,"read",return_value=value):
+            result=archive.games("2025-26","BOS",0,1,"hawks bos","2025-11-04","2025-11-27",125,225)
+            self.assertEqual(result["total"],2)
+            self.assertEqual(result["games"][0]["id"],"27")
+            self.assertEqual(len(archive.daily_predictions("2025-26","","champion")["records"]),28)

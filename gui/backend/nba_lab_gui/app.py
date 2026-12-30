@@ -147,13 +147,15 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
                 **(value or {"rows": [], "candidates": []})}
 
     @app.get("/api/v1/historical")
-    def historical(season: str = "", team: str = Query("", max_length=3),
+    def historical(q: str = Query("", max_length=80), start: str = Query("", max_length=10),
+                   end: str = Query("", max_length=10), minimum: int = Query(0, ge=0, le=500),
+                   total: int = Query(0, ge=0, le=1000), season: str = "", team: str = Query("", max_length=3),
                    offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
                    _: Account = Depends(current)):
         if provider.snapshot().source != "live":
             return {"available": False, "seasons": [], "games": [], "total": 0}
         seasons = archive.seasons()
-        value = archive.games(season or (seasons[0] if seasons else ""), team.upper(), offset, limit)
+        value = archive.games(season or (seasons[0] if seasons else ""), team.upper(), offset, limit, q, start, end, minimum, total)
         return {"available": value is not None, "seasons": seasons,
                 **(value or {"games": [], "total": 0})}
 
