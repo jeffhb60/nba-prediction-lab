@@ -69,3 +69,22 @@ class ResearchArchive:
         return dict(season=season,total=len(matches),games=matches[offset:offset+limit],
                     coverage=value.get("coverage",{}),backtest_models=value.get("backtest_models",{}),
                     replay_version=value.get("replay_version"),replay_through=value.get("replay_through"))
+
+    def daily_predictions(self, season, team, role):
+        """Return only compact, paired evaluation records, not the predictor matrix."""
+        if season not in SEASONS or role not in ("champion", "challenger"):
+            return None
+        value = self.read(f"season-{season}.json")
+        if not value or value.get("contract") != "historical-v1" or value.get("season") != season:
+            return None
+        scope = "holdout" if season == "2025-26" else "replay" if season == "2026-27" else "backtest"
+        records = []
+        for g in value["games"]:
+            home, away = (g[k]["team"]["abbreviation"] for k in ("home", "away"))
+            if team and team not in (home, away):
+                continue
+            estimates = g.get(scope) or {}
+            records.append(dict(id=g["id"], date=g["date"], home=home, away=away,
+                home_score=g["home_score"], away_score=g["away_score"],
+                probability=estimates.get(role+"_home_win"), margin=estimates.get(role+"_margin")))
+        return dict(season=season, scope=scope, records=records, replay_through=value.get("replay_through"))

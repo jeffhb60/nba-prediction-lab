@@ -39,7 +39,7 @@ test("authentication, overview, filters, matchup chart and logout", async ({
   await expect(
     page.getByRole("heading", { name: "Team comparison" }),
   ).toBeVisible();
-  await expect(page.locator(".js-plotly-plot .main-svg").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Offensive, defensive and net rating comparison chart" })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: /Simulated player form/ }),
   ).toHaveCount(2);
@@ -152,10 +152,10 @@ test("theme preference persists and table sorting keeps forecasts intact", async
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: "Matchup analysis" }).first().click();
-  await expect(page.locator(".js-plotly-plot .main-svg").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Offensive, defensive and net rating comparison chart" })).toBeVisible();
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator(".js-plotly-plot .main-svg").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Offensive, defensive and net rating comparison chart" })).toBeVisible();
   await page.getByRole("link", { name: "Overview" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -174,6 +174,13 @@ test("live read-only projection displays candidate and separate timing evidence"
   await expect(page.getByText("Fixture Player")).toBeVisible();
   await page.getByRole("link",{name:"Prediction history"}).click();
   await expect(page.getByText("Winner correct")).toHaveCount(2);
+  await expect(page.getByRole("heading",{name:"Daily performance"})).toBeVisible();
+  await page.getByRole("button",{name:"Historical evaluation"}).click();
+  await expect(page.locator(".daily-table")).toContainText("2024-10-29");
+  await expect(page.locator(".daily-table")).toContainText("100.0%");
+  await expect(page.locator(".daily-table")).toContainText("5.0");
+  await page.getByRole("button",{name:"2024-10-29"}).click();
+  await expect(page.locator(".daily-detail")).toContainText("Correct");
   await page.getByRole("link",{name:"Model performance"}).click();
   await expect(page.getByText("Fixture logistic")).toBeVisible();
   await page.getByRole("button",{name:"Prospective performance"}).click();

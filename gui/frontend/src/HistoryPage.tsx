@@ -4,6 +4,7 @@ import type { HistoryReport } from "./analyticsContracts";
 import { useReport } from "./useReport";
 import { Empty, Tag } from "./components";
 import { gameTime } from "./logic";
+import { ArchivedDaily, DailyResults } from "./DailyResults";
 
 const PAGE_SIZE = 20;
 const timingLabels: Record<string, string> = {
@@ -19,6 +20,7 @@ export function HistoryPage({
   snapshot: Snapshot;
   onAuthLost: () => void;
 }) {
+  const [scope,setScope] = useState("recorded");
   const [days, setDays] = useState(28),
     [model, setModel] = useState("all"),
     [query, setQuery] = useState(""),
@@ -50,9 +52,11 @@ export function HistoryPage({
       <div className="page-heading">
         <div>
           <h1>Prediction history</h1>
-          <p>{snapshot.source === "live" ? "Prospective local forecasts, final scores and timing evidence." : "Simulated game-model records, final scores and timing evidence."}</p>
+          <p>Daily winner accuracy and home margin error.</p>
         </div>
       </div>
+      {snapshot.source==="live"&&<div className="history-tabs" role="group" aria-label="Prediction evidence"><button aria-pressed={scope==="recorded"} onClick={()=>setScope("recorded")}>Recorded forecasts</button><button aria-pressed={scope==="archived"} onClick={()=>setScope("archived")}>Historical evaluation</button></div>}
+      {scope==="archived"&&snapshot.source==="live"? <ArchivedDaily snapshot={snapshot} onAuthLost={onAuthLost}/> : <>
       <div className="filter-bar analytics-filters">
         <label>
           History window
@@ -120,6 +124,13 @@ export function HistoryPage({
         <Empty message={data.message} />
       ) : (
         <>
+          <p className="quiet-note">{snapshot.source==="live"?"Recorded local forecasts only. Actual-time and schedule-only results remain separate.":"Simulated evidence, not model validation."}</p>
+          <DailyResults key={JSON.stringify([days,model,evidence,query])} records={filtered.map(({record:r,timing,result})=>({
+            id:r.game_id,date:r.date,group:r.model_version+" · "+timingLabels[timing],
+            home:r.home.abbreviation,away:r.away.abbreviation,home_score:r.home_score,away_score:r.away_score,
+            probability:result!==null ? r.forecast?.home_win_probability??null:null,
+            margin:result!==null ? r.forecast?.home_margin??null:null
+          }))}/>
           <div className="history-summary">
             <span>
               <b>{filtered.length}</b> game-model records
@@ -145,6 +156,7 @@ export function HistoryPage({
             <Empty message="No records match your filters." />
           ) : (
             <section className="panel analytics-panel">
+              <h2>Forecast records</h2>
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>
@@ -249,6 +261,7 @@ export function HistoryPage({
           )}
         </>
       )}
+      </>}
     </>
   );
 }

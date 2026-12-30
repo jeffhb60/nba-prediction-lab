@@ -33,6 +33,7 @@ import { ForecastTable } from "./ForecastTable";
 import { ThemeProvider, ThemeToggle } from "./theme";
 import "./style.css";
 import "./analytics.css";
+import "./refinement.css";
 const nav = [
   { key: "dashboard", label: "Overview", icon: LayoutDashboard },
   { key: "predictions", label: "Predictions", icon: CalendarDays },

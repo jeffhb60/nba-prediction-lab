@@ -51,6 +51,8 @@ export function MatchupPage({
   const [m, setM] = useState<Matchup | null>(null),
     [error, setError] = useState("");
   const available = snapshot.games;
+  const completeScore = m?.game.status==="final" && m.game.home_score!==null && m.game.away_score!==null;
+  const actualMargin = completeScore && m ? m.game.home_score!-m.game.away_score! : null;
   const estimate = m?.game.forecast ?? m?.game.advance_preview;
   useEffect(() => {
     let ok = true;
@@ -82,7 +84,7 @@ export function MatchupPage({
             <ArrowLeft size={15} /> Predictions
           </button>
           <h1>Matchup analysis</h1>
-          <p>Select a fixture to compare form and forecast estimates.</p>
+
         </div>
         <select
           aria-label="Select matchup"
@@ -105,41 +107,22 @@ export function MatchupPage({
         <Empty message="Loading matchup…" />
       ) : (
         <>
-          <div className="matchup-hero panel">
-            <div className="matchup-title">
-              <TeamLine team={m.game.away} />
-              <span className="muted">VS</span>
-              <TeamLine team={m.game.home} />
+          <section className="matchup-scoreboard">
+            <div className="scoreboard-meta"><span>{dateLabel(m.game.date)} · {gameTime(m.game)}</span><span className="scoreboard-status">{m.game.status.replace("_"," ")}</span></div>
+            <div className="scoreboard-teams">
+              <div className="scoreboard-side"><TeamLine team={m.game.away}/><span className="scoreboard-role">Away</span></div>
+              <div className="scoreboard-center">
+                {completeScore?<><strong>{m.game.away_score}<span>–</span>{m.game.home_score}</strong><small>Final score</small></>:<><strong className="versus">VS</strong><small>{m.game.status==="final"?"Score unavailable":"Matchup"}</small></>}
+              </div>
+              <div className="scoreboard-side home-side"><TeamLine team={m.game.home}/><span className="scoreboard-role">Home</span></div>
             </div>
-            <p className="muted">
-              {dateLabel(m.game.date)} · {gameTime(m.game)} · {m.game.status}
-            </p>
-            <Probability game={{...m.game,forecast:estimate ?? null}} />
+            {estimate ? <div className="scoreboard-estimate">
+              <div className="estimate-prob"><small>Win probability</small><Probability game={{...m.game,forecast:estimate}}/></div>
+              <div className="estimate-stat"><small>Predicted home MOV</small><strong>{signed(estimate.home_margin)}</strong><span>{actualMargin!==null?"Actual "+signed(actualMargin):"80% model reference: "+estimate.margin_interval_80.join(" to ")}</span></div>
+              <div className="estimate-stat"><small>Predicted total</small><strong>{estimate.total.toFixed(1)}</strong><span>{completeScore?"Actual "+(m.game.home_score!+m.game.away_score!):"80% model reference: "+estimate.total_interval_80.join(" to ")}</span></div>
+            </div>:<p className="scoreboard-unavailable">No recorded forecast for this fixture.{completeScore?" Archived backtests are available in Historical games where evidence exists.":""}</p>}
+
             {!m.game.forecast && m.game.advance_preview && <p className="muted">Advance estimate · based on observed results through the previous day at generation. Rest and travel are not projected. Accuracy may decline further out; not scored as an issued pregame forecast.</p>}
-            <div className="matchup-forecasts">
-              {estimate ? (
-                <>
-                  <div>
-                    <small>Predicted home margin</small>
-                    <h2>{signed(estimate.home_margin)}</h2>
-                    <span>
-                      {m.game.advance_preview && !m.game.forecast ? "Reference interval (not horizon-calibrated)" : "80% interval"}{" "}
-                      {estimate.margin_interval_80.join(" to ")}
-                    </span>
-                  </div>
-                  <div>
-                    <small>Predicted total</small>
-                    <h2>{estimate.total.toFixed(1)}</h2>
-                    <span>
-                      {m.game.advance_preview && !m.game.forecast ? "Reference interval (not horizon-calibrated)" : "80% interval"}{" "}
-                      {estimate.total_interval_80.join(" to ")}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <p>Forecast not available for this fixture.</p>
-              )}
-            </div>
             {estimate && (
               <p className="muted text-xs">
                 Model: {estimate.model_version} · Created{" "}
@@ -147,8 +130,8 @@ export function MatchupPage({
                 {m.source === "live" ? "Local candidate; intervals are model estimates." : "Simulated estimates, not validated intervals."}
               </p>
             )}
-          </div>
-          {m.home_form && m.away_form ? <div className="analysis-grid">
+          </section>
+          {m.home_form && m.away_form ? <div className="analysis-grid matchup-efficiency">
             <section className="panel">
               <h2>Team efficiency</h2>
               <p className="muted">Points per 100 possessions · {m.source === "live" ? "prior-date season totals; estimated possessions" : "simulated"}</p>

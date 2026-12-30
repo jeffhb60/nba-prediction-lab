@@ -27,10 +27,10 @@ test("history pagination and filters, separate performance cohorts and charts", 
     page.getByRole("heading", { name: "Prediction history" }),
   ).toBeVisible();
   await expect(page.locator(".data-table tbody tr")).toHaveCount(20);
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.locator(".pager")).toContainText("Page 2");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.locator(".pager:not(.daily-pager)")).toContainText("Page 2");
   await page.getByLabel("History window").selectOption("7");
-  await expect(page.locator(".pager")).toContainText("Page 1");
+  await expect(page.locator(".pager:not(.daily-pager)")).toContainText("Page 1");
   await page.getByLabel("Timing evidence").selectOption("schedule_only");
   await expect(page.locator(".data-table tbody tr").first()).toContainText(
     "Schedule only",

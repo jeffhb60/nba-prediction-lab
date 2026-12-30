@@ -157,6 +157,17 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
         return {"available": value is not None, "seasons": seasons,
                 **(value or {"games": [], "total": 0})}
 
+    @app.get("/api/v1/historical/daily")
+    def historical_daily(season: str = "", team: str = Query("", max_length=3),
+                         role: Literal["champion", "challenger"] = "champion",
+                         _: Account = Depends(current)):
+        if provider.snapshot().source != "live":
+            return {"available": False, "seasons": [], "records": []}
+        seasons = archive.seasons()
+        value = archive.daily_predictions(season or (seasons[0] if seasons else ""), team.upper(), role)
+        return {"available": value is not None, "seasons": seasons,
+                **(value or {"records": []})}
+
     @app.get("/api/v1/admin/status")
     def admin_status(account: Account = Depends(current)):
         if account.role != "admin":
