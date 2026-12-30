@@ -30,6 +30,7 @@ import { PerformancePage } from "./PerformancePage";
 import { RegistryPage } from "./RegistryPage";
 import { AdminState } from "./AdminState";
 import { ForecastTable } from "./ForecastTable";
+import { PredictionDaySummary } from "./PredictionDaySummary";
 import { ThemeProvider, ThemeToggle } from "./theme";
 import "./style.css";
 import "./analytics.css";
@@ -326,6 +327,7 @@ function App() {
                       {snapshot.source === "live" && <p>Advance estimates use the latest observed form; accuracy may decline further out.</p>}
                     </div>
                   </div>
+                  <PredictionDaySummary snapshot={snapshot} day={day || snapshot.data_date} openDay={setDay} onAuthLost={forget}/>
                   <div className="filter-bar">
                     <label>
                       Date

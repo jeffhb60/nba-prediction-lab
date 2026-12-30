@@ -39,3 +39,15 @@ individual game scores. Return to Recorded forecasts and verify that unscored
 or excluded games are not counted as incorrect. Review light/dark themes and
 mobile layout, then rebuild the existing GUI Docker image. Existing projections
 and account volumes need no re-export or migration for this change.
+
+## Predictions-page daily summary
+
+Predictions also displays a compact whole-slate results strip sourced from the
+existing recorded history API. A specific date shows only that date's metrics;
+a multi-date forecast filter shows the most recent scored date (or the latest
+recorded date when no outcomes are scored). Champion is the default model when
+available, with a model selector for additional versions. Actual-tipoff and
+schedule-only cohorts are shown separately. A future or unscored day displays
+an unavailable state rather than a zero accuracy. Team/status filters apply to
+the forecast table, not the whole-slate summary. No research replay or advance
+preview is scored by this strip.
