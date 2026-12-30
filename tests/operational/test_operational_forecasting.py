@@ -297,10 +297,10 @@ class FeatureCycleTests(unittest.TestCase):
         first = self.slate[0]
         later = dict(first, game_id="nba:game:0022699998", game_date="2026-12-08",
                      scheduled_start_utc="2026-12-08T21:00:00Z")
-        again = dict(later, game_id="nba:game:0022699999", game_date="2026-12-19",
-                     scheduled_start_utc="2026-12-19T21:00:00Z")
-        outside = dict(again, game_id="nba:game:0022699997", game_date="2026-12-20",
-                       scheduled_start_utc="2026-12-20T21:00:00Z")
+        again = dict(later, game_id="nba:game:0022699999", game_date="2027-03-13",
+                     scheduled_start_utc="2027-03-13T21:00:00Z")
+        outside = dict(again, game_id="nba:game:0022699997", game_date="2027-03-14",
+                       scheduled_start_utc="2027-03-14T21:00:00Z")
         inputs = []
         def predict(pkg, x, games):
             inputs.append(x.reset_index(drop=True))

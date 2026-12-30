@@ -48,7 +48,7 @@ def stable_prior(first, second, cutoff):
 def advance_previews(rows, cutoff, loaded, history, league, columns, clock):
     """Frozen-state what-if-today estimates; never issued to the ledger."""
     groups = {}
-    horizon = (date.fromisoformat(cutoff) + timedelta(days=14)).isoformat()
+    horizon = (date.fromisoformat(cutoff) + timedelta(weeks=14)).isoformat()
     for r in rows.values():
         if (r["status"] == "scheduled" and cutoff < r["game_date"] <= horizon
                 and not r["neutral_site"] and r["scheduled_start_utc"]
