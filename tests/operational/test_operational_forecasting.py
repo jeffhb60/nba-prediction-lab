@@ -272,7 +272,11 @@ class FeatureCycleTests(unittest.TestCase):
             root = Path(tmp)
             source = Mock()
             source.history.return_value = self.raw, {"history":"a"}
-            source.schedule.return_value = self.schedule, "b"
+            first = self.slate[0]
+            future = dict(first, game_id="nba:game:0022699998", game_date="2026-12-08",
+                          scheduled_start_utc="2026-12-08T21:00:00Z")
+            schedule = dict(self.schedule, **{future["game_id"]:future})
+            source.schedule.return_value = schedule, "b"
             manifest = dict(version="synthetic",model_sha256="m",recipes={})
             entry = dict(manifest_sha256="s")
             def predict(package,x,game):
@@ -283,9 +287,31 @@ class FeatureCycleTests(unittest.TestCase):
                 b = service.cycle(root, source=source, clock=lambda:CLOCK, allow_local_candidate=True)
             self.assertEqual(a["status"],"LOCAL_CANDIDATE_CYCLE",a)
             self.assertEqual(a["forecasts_created"],2)
+            self.assertEqual(a["advance_previews"],1)
             self.assertEqual(b["forecasts_created"],0)
             self.assertEqual(service.open_ledger(root).status()["predictions"],2)
             self.assertEqual(self.state.ratings.through,"2026-04-12")
+
+    def test_advance_previews_use_same_observed_state_without_ledger_predictions(self):
+        package, history, league, _ = features.prepare(self.raw, "2026-12-05", self.package, self.schedule)
+        first = self.slate[0]
+        later = dict(first, game_id="nba:game:0022699998", game_date="2026-12-08",
+                     scheduled_start_utc="2026-12-08T21:00:00Z")
+        again = dict(later, game_id="nba:game:0022699999", game_date="2026-12-10",
+                     scheduled_start_utc="2026-12-10T21:00:00Z")
+        inputs = []
+        def predict(pkg, x, games):
+            inputs.append(x.reset_index(drop=True))
+            return pd.DataFrame([estimates() for _ in x.index], index=x.index)
+        expected, _ = features.design([first], history, league, self.schema)
+        with patch.object(service.current.prod, "forecast", side_effect=predict):
+            result = service.advance_previews({r["game_id"]:r for r in (first,later,again)},
+                                              "2026-12-05", package, history, league, self.schema, lambda:CLOCK)
+        self.assertEqual(set(result), {later["game_id"],again["game_id"]})
+        self.assertEqual(result[later["game_id"]]["fixture"]["game_date"],"2026-12-08")
+        for x in inputs:
+            pd.testing.assert_frame_equal(x, expected.reset_index(drop=True))
+        self.assertEqual(package["state"].ratings.through,"2026-12-03")
 
     def test_missing_schedule_blocks_before_candidate_and_records_status(self):
         with TemporaryDirectory() as tmp:

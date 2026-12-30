@@ -224,3 +224,14 @@ non-zero exit status. This patch does not install a task or approve deployment.
 Real-data acceptance and a separate decision are required before Phase 4B
 can be declared fully complete. Model management, drift dashboard and manual
 retraining remain Phase 5.
+
+### Phase 5F companion: advance previews
+
+A successful local candidate cycle now also writes frozen-as-if-today estimates
+for future scheduled non-neutral fixtures to the verified snapshot receipt.
+Only observed earlier-date history and the current rating/model state are used;
+no future game outcomes are simulated. The actual fixture date is retained for
+display, but feature calculation uses today's Eastern date. These estimates are
+not ledger predictions and are never included in reconciliation or scoring.
+They use the existing model's intervals as reference intervals, not calibrated
+multi-day uncertainty. Re-run a fresh cycle each day to regenerate them.

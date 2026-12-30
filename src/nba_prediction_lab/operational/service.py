@@ -6,7 +6,7 @@ from threadpoolctl import threadpool_limits
 from nba_prediction_lab.monitoring import current_season as current
 from nba_prediction_lab.shared.paths import ROOT
 from . import contract as c, features, reporting
-from .ledger import Ledger, OUTPUTS, digest
+from .ledger import Ledger, OUTPUTS, digest, estimates
 from .source import Source
 
 PRIVATE = Path("data/operational-v1")
@@ -44,6 +44,28 @@ def stable_prior(first, second, cutoff):
         raise c.Blocked("Past schedule changed during inference; repeat fresh cycle")
 
 
+def advance_previews(rows, cutoff, loaded, history, league, columns, clock):
+    """Frozen-state what-if-today estimates; never issued to the ledger."""
+    groups = {}
+    for r in rows.values():
+        if (r["status"] == "scheduled" and r["game_date"] > cutoff
+                and not r["neutral_site"] and r["scheduled_start_utc"]
+                and c.utc(r["scheduled_start_utc"]) > clock()):
+            groups.setdefault(r["game_date"], []).append(r)
+    result = {}
+    for slate in groups.values():
+        teams = [r[side+"_team_id"] for r in slate for side in ("home", "away")]
+        if len(teams) != len(set(teams)):
+            continue
+        # Same audited state and same as-of calendar date for all hypothetical slates.
+        x, games = features.design([dict(r, game_date=cutoff) for r in slate], history, league, columns)
+        with threadpool_limits(limits=1):
+            out = current.prod.forecast(loaded, x, games)
+        for r in slate:
+            result[r["game_id"]] = dict(fixture=r, predictions=estimates(out.loc[r["game_id"], list(OUTPUTS)].to_dict()))
+    return result
+
+
 def perform(root, ledger, source, *, allow_local_candidate=False, clock=c.now):
     """One cycle: fetch, audit, compute, recheck, persist, reconcile."""
     source.check()
@@ -64,6 +86,7 @@ def perform(root, ledger, source, *, allow_local_candidate=False, clock=c.now):
         predictors = x.astype(object).where(x.notna(), None).to_dict("index")
         # Recheck live schedule immediately after inference. Never substitute a
         # changed fixture in a previously computed model row.
+    previews = advance_previews(first, cutoff, loaded, history, league, package["features"], clock) if allow_local_candidate else {}
     final, schedule_hash = source.schedule(clock)
     if c.day(clock()) != cutoff:
         raise c.Blocked("Calendar cutoff changed during cycle")
@@ -79,7 +102,10 @@ def perform(root, ledger, source, *, allow_local_candidate=False, clock=c.now):
     _, re_manifest, re_entry = current.candidate(root)
     if re_manifest != manifest or re_entry != entry:
         raise c.Blocked("Candidate registration changed during cycle")
-    snapshot = dict(season=c.LIVE, cutoff=cutoff, capture_started=c.stamp(started),
+    previews = {key: dict(value, fixture=final[key]) for key, value in previews.items()
+                if key in final and all(value["fixture"][k] == final[key][k]
+                                        for k in final[key] if k != "snapshot_at_utc")}
+    snapshot = dict(advance_previews=previews, preview_policy="frozen-as-if-today-v1", season=c.LIVE, cutoff=cutoff, capture_started=c.stamp(started),
         capture_finished=c.stamp(clock()), files=dict(hashes, **{c.DATASET:schedule_hash}),
         schedule_observed_at=next(iter(final.values()))["snapshot_at_utc"],
         schedule_digest=digest(final), eligible_fixtures=ready, prior_games=len(verified),
@@ -93,7 +119,7 @@ def perform(root, ledger, source, *, allow_local_candidate=False, clock=c.now):
                            lineage, sid, cutoff, clock)
     return dict(status="LOCAL_CANDIDATE_CYCLE" if allow_local_candidate else "RECONCILE_ONLY",
                 snapshot_id=sid, season=c.LIVE, cutoff=cutoff, prior_games=len(verified),
-                eligible=len(ready), forecasts_created=len(ids), revisions=revisions,
+                eligible=len(ready), forecasts_created=len(ids), advance_previews=len(previews), revisions=revisions,
                 missed_or_changed=len(initial)-len(slate), deployment_approved=False)
 
 
