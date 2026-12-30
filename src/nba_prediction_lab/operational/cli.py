@@ -15,7 +15,7 @@ def emit(value):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("check", "audit-history", "status", "upcoming", "evaluate", "verify", "reconcile"):
+    for name in ("check", "audit-history", "status", "upcoming", "evaluate", "verify", "reconcile", "replay-season"):
         commands.add_parser(name)
     for name in ("cycle", "serve"):
         p = commands.add_parser(name)
@@ -36,6 +36,9 @@ def main(argv=None):
                       note="Scheduled tipoff is the cutoff proxy; full history and candidate still require cycle verification"))
         elif args.command == "audit-history":
             emit(service.audit_history())
+        elif args.command == "replay-season":
+            from .season_replay import replay
+            emit(replay())
         elif args.command == "status":
             emit(service.open_ledger().status())
         elif args.command == "evaluate":
@@ -60,6 +63,7 @@ def main(argv=None):
         return 130
     except Exception as exc:
         emit(dict(status="BLOCKED", reason=str(exc) if isinstance(exc, c.Blocked)
-                  else type(exc).__name__ + ": check Hub, candidate and local ledger"))
+                  else type(exc).__name__ + (": check archived cycle, replay cache and frozen candidate"
+                      if args.command == "replay-season" else ": check Hub, candidate and local ledger")))
         return 1
     return 0

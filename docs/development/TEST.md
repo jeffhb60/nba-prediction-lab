@@ -992,3 +992,9 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 - [`FeatureCycleTests::test_private_source_archive_detects_mutation`](../../tests/operational/test_operational_forecasting.py#L355) — Private source archive detects mutation. Offline synthetic or mocked fixtures only.
 - [`FeatureCycleTests::test_schedule_reader_uses_explicit_hub_export_and_checks_schema`](../../tests/operational/test_operational_forecasting.py#L365) — Schedule reader uses explicit hub export and checks schema. Offline synthetic or mocked fixtures only.
 - [`FeatureCycleTests::test_verify_receipt_and_source_object_tamper`](../../tests/operational/test_operational_forecasting.py#L381) — Verify receipt and source object tamper. Offline synthetic or mocked fixtures only.
+## Phase 5J offline season replay
+
+- [`SeasonReplayTests::test_full_coverage_and_cache_reuses_all_slates`](../../tests/operational/test_season_replay.py#L40) — full coverage and cache reuses all slates.
+- [`SeasonReplayTests::test_same_day_label_correction_cannot_change_slate_cache`](../../tests/operational/test_season_replay.py#L55) — same day label correction cannot change slate cache.
+- [`SeasonReplayTests::test_corrupt_cache_is_refused`](../../tests/operational/test_season_replay.py#L70) — corrupt cache is refused.
+- [`SeasonReplayTests::test_archived_snapshot_replay_does_not_write_ledger`](../../tests/operational/test_season_replay.py#L76) — archived snapshot replay does not write ledger.
