@@ -1,5 +1,6 @@
 """Operational orchestration. No training, research writes or model promotion."""
 from pathlib import Path
+from datetime import date, timedelta
 
 from threadpoolctl import threadpool_limits
 
@@ -47,8 +48,9 @@ def stable_prior(first, second, cutoff):
 def advance_previews(rows, cutoff, loaded, history, league, columns, clock):
     """Frozen-state what-if-today estimates; never issued to the ledger."""
     groups = {}
+    horizon = (date.fromisoformat(cutoff) + timedelta(days=14)).isoformat()
     for r in rows.values():
-        if (r["status"] == "scheduled" and r["game_date"] > cutoff
+        if (r["status"] == "scheduled" and cutoff < r["game_date"] <= horizon
                 and not r["neutral_site"] and r["scheduled_start_utc"]
                 and c.utc(r["scheduled_start_utc"]) > clock()):
             groups.setdefault(r["game_date"], []).append(r)

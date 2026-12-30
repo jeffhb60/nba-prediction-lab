@@ -228,7 +228,7 @@ retraining remain Phase 5.
 ### Phase 5F companion: advance previews
 
 A successful local candidate cycle now also writes frozen-as-if-today estimates
-for future scheduled non-neutral fixtures to the verified snapshot receipt.
+for future scheduled non-neutral fixtures in the next 14 calendar days to the verified snapshot receipt.
 Only observed earlier-date history and the current rating/model state are used;
 no future game outcomes are simulated. The actual fixture date is retained for
 display, but feature calculation uses today's Eastern date. These estimates are

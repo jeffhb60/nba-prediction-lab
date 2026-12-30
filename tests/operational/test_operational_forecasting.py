@@ -297,15 +297,17 @@ class FeatureCycleTests(unittest.TestCase):
         first = self.slate[0]
         later = dict(first, game_id="nba:game:0022699998", game_date="2026-12-08",
                      scheduled_start_utc="2026-12-08T21:00:00Z")
-        again = dict(later, game_id="nba:game:0022699999", game_date="2026-12-10",
-                     scheduled_start_utc="2026-12-10T21:00:00Z")
+        again = dict(later, game_id="nba:game:0022699999", game_date="2026-12-19",
+                     scheduled_start_utc="2026-12-19T21:00:00Z")
+        outside = dict(again, game_id="nba:game:0022699997", game_date="2026-12-20",
+                       scheduled_start_utc="2026-12-20T21:00:00Z")
         inputs = []
         def predict(pkg, x, games):
             inputs.append(x.reset_index(drop=True))
             return pd.DataFrame([estimates() for _ in x.index], index=x.index)
         expected, _ = features.design([first], history, league, self.schema)
         with patch.object(service.current.prod, "forecast", side_effect=predict):
-            result = service.advance_previews({r["game_id"]:r for r in (first,later,again)},
+            result = service.advance_previews({r["game_id"]:r for r in (first,later,again,outside)},
                                               "2026-12-05", package, history, league, self.schema, lambda:CLOCK)
         self.assertEqual(set(result), {later["game_id"],again["game_id"]})
         self.assertEqual(result[later["game_id"]]["fixture"]["game_date"],"2026-12-08")
