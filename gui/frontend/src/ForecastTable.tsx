@@ -86,7 +86,7 @@ export function ForecastTable({
               <td>
                 <span className={"fixture-status status-" + g.status}>
                   {g.status.replace("_", " ")}
-                  {!g.forecast && g.advance_preview && <small className="fixture-date">Advance preview</small>}
+                  {!g.forecast && g.advance_preview && <small className="fixture-date">Advance · {g.advance_preview.created_at_utc.slice(0,10)} UTC</small>}
                 </span>
               </td>
               {(g.forecast ?? g.advance_preview) ? (

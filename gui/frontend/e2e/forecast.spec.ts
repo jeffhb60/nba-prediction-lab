@@ -187,5 +187,10 @@ test("live read-only projection displays candidate and separate timing evidence"
   await expect(page.getByText("1 games · Actual scores are results, not forecasts.")).toBeVisible();
   await page.getByText("2024-10-29 · Celtics 90 @ Hawks 100").click();
   await expect(page.getByText("Season record entering game")).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Chronological validation backtest"})).toBeVisible();
+  await page.getByText("Full archived predictor matrix", {exact:false}).click();
+  await expect(page.getByText("Rolling window not full")).toBeVisible();
+  await page.getByLabel("Missing only").check();
+  await expect(page.getByRole("cell",{name:"100.0%"})).toBeVisible();
   expect(errors).toEqual([]);
 });

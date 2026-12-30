@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 MAX_BYTES=64*1024*1024
-SEASONS=tuple(f"{y}-{(y+1)%100:02}" for y in range(2006,2026))
+SEASONS=tuple(f"{y}-{(y+1)%100:02}" for y in range(2006,2027))
 
 
 def read_document(path, *, private=True):
@@ -66,4 +66,6 @@ class ResearchArchive:
         if not value or value.get("contract")!="historical-v1" or value.get("season")!=season:
             return None
         matches=[g for g in value["games"] if not team or any(team==g[k]["team"]["abbreviation"] for k in ("home","away"))]
-        return dict(season=season,total=len(matches),games=matches[offset:offset+limit])
+        return dict(season=season,total=len(matches),games=matches[offset:offset+limit],
+                    coverage=value.get("coverage",{}),backtest_models=value.get("backtest_models",{}),
+                    replay_version=value.get("replay_version"),replay_through=value.get("replay_through"))

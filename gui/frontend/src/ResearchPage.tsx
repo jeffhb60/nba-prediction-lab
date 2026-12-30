@@ -9,9 +9,9 @@ type Candidate = {version:string;status:string;created:string;cutoff:string;feat
   model_sha256:string;recipes:{role:string;model:string;target:string;run_id:string}[]};
 type Research = {available:boolean;rows:Run[];candidates:Candidate[]};
 type Player = {id:string;name:string;minutes:number;points:number;rebounds:number;assists:number};
-type Side = {team:{abbreviation:string;name:string}; wins:number;losses:number;form:Record<string,number|null>;players?:Player[]};
-type Game = {id:string;date:string;home:Side;away:Side;home_score:number;away_score:number;holdout?:Record<string,number|null>};
-type Archive = {available:boolean;seasons:string[];season?:string;total:number;games:Game[]};
+type Side = {team:{abbreviation:string;name:string}; wins:number|null;losses:number|null;form:Record<string,number|null>;players?:Player[]};
+type Game = {id:string;date:string;home:Side;away:Side;home_score:number;away_score:number;holdout?:Record<string,number|null>;backtest?:Record<string,number|null>;replay?:Record<string,number|null>;predictors?:Record<string,number|null>};
+type Archive = {available:boolean;seasons:string[];season?:string;total:number;games:Game[];coverage?:Record<string,{missing:number;total:number}>;backtest_models?:Record<string,{name:string;run_id:string}>;replay_version?:string;replay_through?:string};
 function useData<T>(path:string,onAuthLost:()=>void){
   const [data,setData]=useState<T|null>(null),[error,setError]=useState("");
   useEffect(()=>{let active=true;setData(null);setError("");api<T>(path).then(d=>{if(active)setData(d)}).catch(e=>{
@@ -61,19 +61,61 @@ export function ResearchEvidence({onAuthLost,registry=false}:{onAuthLost:()=>voi
     </section>
   </>;
 }
+function HistoricalEstimates({g,models}:{g:Game;models?:Archive["backtest_models"]}){
+  const values=g.holdout??g.backtest??g.replay;
+  if(!values)return <p className="muted">No archived out-of-sample prediction for this game.</p>;
+  const margin=g.home_score-g.away_score,total=g.home_score+g.away_score;
+  const winner=margin>0?g.home.team.abbreviation:g.away.team.abbreviation;
+  const format=(key:string,v:number|null|undefined)=>v==null?"—":key==="home_win"?((v>=.5?g.home.team.abbreviation:g.away.team.abbreviation)+" ("+(100*Math.max(v,1-v)).toFixed(1)+"%)"):v.toFixed(1);
+  const error=(key:string,v:number|null|undefined)=>v==null?"—":key==="home_win"?((v>=.5)===(margin>0)?"Correct":"Incorrect"):Math.abs(v-(key==="margin"?margin:total)).toFixed(1)+" pts";
+  return <section><h3>{g.holdout?"Independent holdout":g.backtest?"Chronological validation backtest":"Current-season retrospective replay"}</h3>
+    <p className="muted">Retrospective evidence, not a timestamped pregame forecast. Home margin is home minus away.</p>
+    <div className="table-scroll"><table className="data-table"><thead><tr><th>Target</th><th>Actual</th><th>Champion</th><th>Result / error</th><th>Challenger</th><th>Result / error</th></tr></thead>
+    <tbody>{["home_win","margin","total"].map(k=><tr key={k}><th>{label(k)}</th><td>{k==="home_win"?winner:k==="margin"?margin:total}</td>
+      {["champion","challenger"].map(role=><ForecastCells key={role} value={format(k,values[role+"_"+k])} error={error(k,values[role+"_"+k])} model={models?.[role+"_"+k]?.name}/>)}</tr>)}</tbody></table></div></section>;
+}
+function ForecastCells({value,error,model}:{value:string;error:string;model?:string}){
+  return <><td>{value}{model&&<small>{model}</small>}</td><td>{error}</td></>;
+}
+function nullReason(key:string, values:Record<string,number|null>){
+  if(values[key]!=null)return "";
+  if(key==="neutral_site")return "Venue unknown";
+  const window=key.match(/(?:last|cross)(5|10|20)/);
+  if(window){
+    const w=Number(window[1]),home=values.home_history_games,away=values.away_history_games;
+    if((!key.startsWith("away_")&&home!=null&&home<w)||(!key.startsWith("home_")&&away!=null&&away<w))return "Rolling window not full";
+    if(key.includes("adjusted_margin"))return "Requires opponent history too";
+  }
+  return "Unavailable in source or prior history";
+}
+function PredictorDetails({values,coverage}:{values:Record<string,number|null>;coverage?:Archive["coverage"]}){
+  const [query,setQuery]=useState("");
+  const [missing,setMissing]=useState(false);
+  const keys=Object.keys(values).filter(k=>k.toLowerCase().includes(query.toLowerCase())&&(!missing||values[k]==null));
+  const count=Object.values(values).filter(v=>v==null).length;
+  return <details><summary>Full archived predictor matrix · {Object.keys(values).length} columns · {count} missing for this game</summary>
+    <p className="muted">Original base predictor inputs before model-specific selection or imputation; neutral_site is contextual and excluded from base training. A blank is not a zero.</p>
+    <div className="filter-bar"><label>Search predictors<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label><input type="checkbox" checked={missing} onChange={e=>setMissing(e.target.checked)}/> Missing only</label></div>
+    <div className="table-scroll"><table className="data-table"><thead><tr><th>Predictor</th><th>Pregame value</th><th>Missing in season</th><th>Availability</th></tr></thead>
+      <tbody>{keys.map(k=><tr key={k}><th>{label(k)}</th><td>{number(values[k])}</td><td>{coverage?.[k] ? (100*coverage[k].missing/coverage[k].total).toFixed(1)+"%" : "—"}</td><td>{nullReason(k,values)||"Available"}</td></tr>)}</tbody></table></div>
+  </details>;
+}
 export function HistoricalPage({onAuthLost}:{onAuthLost:()=>void}){
   const [season,setSeason]=useState(""),[team,setTeam]=useState(""),[offset,setOffset]=useState(0);
   const {data,error}=useData<Archive>("/historical?season="+season+"&team="+encodeURIComponent(team)+"&offset="+offset,onAuthLost);
-  return <><div className="page-heading"><div><h1>Historical games</h1><p>Completed games and strictly prior-date team features.</p></div></div>
+  return <><div className="page-heading"><div><h1>Historical games</h1><p>Completed games, prior-date features and archived out-of-sample estimates.</p></div></div>
     <div className="filter-bar"><label>Season<select value={season||data?.season||""} onChange={e=>{setSeason(e.target.value);setOffset(0)}}>{!data?.seasons.length&&<option value={season}>{season||"Latest available"}</option>}{data?.seasons.map(s=><option key={s}>{s}</option>)}</select></label>
       <label>Team abbreviation<input maxLength={3} value={team} onChange={e=>{setTeam(e.target.value);setOffset(0)}}/></label></div>
     {!data?.available?<Empty message={error||(data?"No historical season projection available.":"Loading historical games…")}/>:<>
       <p className="muted">{data.total} games · Actual scores are results, not forecasts.</p>
+      {data.replay_through&&<p className="muted">Replay through {data.replay_through} · {data.replay_version}</p>}
+      <p className="muted">Rolling windows require sufficient prior games. Blank values remain missing, not zero.</p>
       {data.games.map(g=><details className="panel evidence-row" key={g.id}><summary>{g.date} · {g.away.team.name} {g.away_score} @ {g.home.team.name} {g.home_score}</summary>
         <div className="table-scroll"><table className="data-table"><thead><tr><th>{g.away.team.abbreviation}</th><th>Pregame metric</th><th>{g.home.team.abbreviation}</th></tr></thead>
-          <tbody><tr><td>{g.away.wins}–{g.away.losses}</td><th>Season record entering game</th><td>{g.home.wins}–{g.home.losses}</td></tr>
+          <tbody><tr><td>{g.away.wins==null?"—":g.away.wins+"–"+g.away.losses}</td><th>Season record entering game</th><td>{g.home.wins==null?"—":g.home.wins+"–"+g.home.losses}</td></tr>
           {Object.keys({...g.home.form,...g.away.form}).map(k=><tr key={k}><td>{number(g.away.form[k])}</td><th>{label(k)}</th><td>{number(g.home.form[k])}</td></tr>)}</tbody></table></div>
-        {g.holdout&&<section><h3>Independent holdout estimates (selected predecessors)</h3><Metrics metrics={g.holdout}/></section>}
+        <HistoricalEstimates g={g} models={data.backtest_models}/>
+        {g.predictors&&<PredictorDetails values={g.predictors} coverage={data.coverage}/>}
         <div className="analytics-models">{[g.away,g.home].map(s=><section key={s.team.abbreviation}><h3>{s.team.abbreviation} · Prior player form</h3>
           {s.players?.length?<div className="table-scroll"><table className="data-table"><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>
           {s.players.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.minutes.toFixed(1)}</td><td>{p.points.toFixed(1)}</td><td>{p.rebounds.toFixed(1)}</td><td>{p.assists.toFixed(1)}</td></tr>)}</tbody></table></div>:<p className="muted">No prior player appearances published.</p>}</section>)}</div>

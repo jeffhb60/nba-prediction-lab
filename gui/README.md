@@ -105,3 +105,7 @@ issue new forecasts.
 ### Phase 5F
 
 See [historical research, advance previews and Docker live projections](../docs/development/PHASE_5F.md).
+
+See [Phase 5G](../docs/development/PHASE_5G.md) for daily freshness, 14-day
+advance estimates, and full historical feature and backtest evidence. This
+supersedes the Phase 5F display freshness policy, not its issuance checks.

@@ -69,3 +69,9 @@ test("forecast sorting preserves input and leaves missing values last", () => {
     ["a", "b", "c"],
   );
 });
+
+test("next14 covers today through day fourteen across year boundary", () => {
+  const slate=["2026-12-28","2026-12-29","2027-01-12","2027-01-13"].map(date=>({...games[0],date}));
+  assert.deepEqual(selectGames({games:slate,data_date:"2026-12-29"},"next14","","all").map(g=>g.date),
+    ["2026-12-29","2027-01-12"]);
+});

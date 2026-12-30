@@ -79,7 +79,7 @@ def calibration(rows):
 
 def available(provider: DataProvider):
     snapshot = provider.snapshot()
-    return snapshot.status == "ready" and bool(provider.analytics_models())
+    return (snapshot.status == "ready" or (snapshot.source == "live" and snapshot.status == "stale")) and bool(provider.analytics_models())
 
 
 def history(provider: DataProvider, days: int):
@@ -95,7 +95,7 @@ def history(provider: DataProvider, days: int):
             if t in ("actual_verified","schedule_only"):
                 result = "correct" if (r.forecast.home_win_probability>=.5)==bool(actual(r)) else "incorrect"
             entries.append(HistoryEntry(record=r,timing=t,result=result))
-    return HistoryReport(source=snap.source,available=ready,message=("Simulated archive; no real forecasts." if snap.source=="synthetic" else "Prospective records from the local operational ledger.") if ready else snap.message,entries=tuple(entries))
+    return HistoryReport(source=snap.source,available=ready,message=("Simulated archive; no real forecasts." if snap.source=="synthetic" else "Saved prospective records from the local ledger; outcomes reflect the last published reconciliation.") if ready else snap.message,entries=tuple(entries))
 
 
 def difference(a,b):

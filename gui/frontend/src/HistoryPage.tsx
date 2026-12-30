@@ -63,9 +63,9 @@ export function HistoryPage({
               setPage(0);
             }}
           >
-            {[7, 28, 56].map((d) => (
+            {[7, 28, 56, 366].map((d) => (
               <option key={d} value={d}>
-                {d} days
+                {d === 366 ? "Full year" : d + " days"}
               </option>
             ))}
           </select>

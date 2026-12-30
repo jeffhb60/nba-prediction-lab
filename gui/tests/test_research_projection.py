@@ -18,7 +18,10 @@ def evidence(dest):
              versions={},model_sha256=None,estimator="")]))
     side=lambda t:dict(team=fixture.export.TEAMS[t],wins=0,losses=0,form={"history_games":0},players=[])
     fixture.export.publish(dest.parent/"season-2024-25.json",dict(contract="historical-v1",season="2024-25",
-        games=[dict(id="nba:game:test",date="2024-10-29",home=side(fixture.H),away=side(fixture.A),home_score=100,away_score=90)]))
+        games=[dict(id="nba:game:test",date="2024-10-29",home=side(fixture.H),away=side(fixture.A),home_score=100,away_score=90,
+            backtest={"champion_home_win":.7,"champion_margin":5,"champion_total":200},
+            predictors={"home_history_games":0,"home_last5_points":None})],
+        coverage={"home_history_games":{"missing":0,"total":1},"home_last5_points":{"missing":1,"total":1}}))
 
 
 class ResearchTests(unittest.TestCase):
@@ -58,4 +61,10 @@ class ResearchTests(unittest.TestCase):
         stale=LiveProvider(self.f.dest,lambda:fixture.NOW+timedelta(hours=1))
         self.assertIsNotNone(stale.matchup(future["id"]).game.advance_preview)
         next_day=LiveProvider(self.f.dest,lambda:fixture.NOW+timedelta(days=1))
-        self.assertIsNone(next_day.matchup(future["id"]).game.advance_preview)
+        self.assertIsNotNone(next_day.matchup(future["id"]).game.advance_preview)
+        blob["games"].append(dict(future,id="nba:game:outside",date="2027-01-13",
+                                  scheduled_start_utc="2027-01-13T23:00:00Z"))
+        fixture.export.publish(self.f.dest,blob)
+        self.assertIsNone(self.live.matchup("nba:game:outside").game.advance_preview)
+        after_tipoff=LiveProvider(self.f.dest,lambda:fixture.NOW+timedelta(days=3))
+        self.assertIsNone(after_tipoff.matchup(future["id"]).game.advance_preview)

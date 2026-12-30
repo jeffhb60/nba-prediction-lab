@@ -131,10 +131,13 @@ class LiveTests(unittest.TestCase):
     def test_stale_missing_corrupt_and_blocked(self):
         self.assertEqual(LiveProvider(self.dest,lambda:NOW).snapshot().status,"unavailable")
         self.project()
-        stale=LiveProvider(self.dest,lambda:NOW+timedelta(minutes=16))
+        intraday=LiveProvider(self.dest,lambda:NOW+timedelta(minutes=16))
+        self.assertEqual(intraday.snapshot().status,"ready")
+        stale=LiveProvider(self.dest,lambda:NOW+timedelta(days=1))
         self.assertEqual(stale.snapshot().status,"stale")
-        self.assertTrue(all(g.forecast is None for g in stale.snapshot().games))
-        self.assertEqual(stale.analytics_history(),())
+        self.assertTrue(any(g.forecast is not None for g in stale.snapshot().games))
+        self.assertEqual(len(stale.analytics_history()),4)
+        self.assertTrue(history(stale,28).available)
         self.dest.write_text("{}")
         self.assertEqual(LiveProvider(self.dest,lambda:NOW).snapshot().status,"unavailable")
         with closing(sqlite3.connect(self.db)) as db, db:

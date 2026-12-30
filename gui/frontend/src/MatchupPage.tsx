@@ -115,7 +115,7 @@ export function MatchupPage({
               {dateLabel(m.game.date)} · {gameTime(m.game)} · {m.game.status}
             </p>
             <Probability game={{...m.game,forecast:estimate ?? null}} />
-            {!m.game.forecast && m.game.advance_preview && <p className="muted">Advance preview · assumes the game is played today, using only observed results. Recalculated daily; not scored as a pregame forecast.</p>}
+            {!m.game.forecast && m.game.advance_preview && <p className="muted">Advance estimate · based on observed results through the previous day at generation. Rest and travel are not projected. Accuracy may decline further out; not scored as an issued pregame forecast.</p>}
             <div className="matchup-forecasts">
               {estimate ? (
                 <>

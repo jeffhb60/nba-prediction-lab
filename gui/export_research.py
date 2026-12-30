@@ -16,9 +16,15 @@ from export_live import ROOT, DEFAULT, TEAMS, digest, publish, require
 SEASONS = tuple(f"{y}-{(y+1)%100:02}" for y in range(2006, 2026))
 METRICS = ("accuracy", "brier", "log_loss", "roc_auc", "mae", "rmse", "bias",
            "coverage", "coverage_80", "coverage80", "coverage95", "width80", "width95", "ece")
-FEATURES = ("history_games", "rest_days", "back_to_back", "games_previous_7_days",
+# Display the full prior-date source feature catalog (not an assertion that each is trained).
+FEATURES = ("history_games", "rest_days", "back_to_back", "days_since_previous_game",
+            "games_previous_7_days", "games_previous_14_days", "opponent_last10_margin",
+            "previous_two_games_player_overlap", "previous_top5_minutes_share",
             *(f"last{n}_{m}" for n in (5,10,20) for m in
-              ("points","margin","offensive_rating","defensive_rating","net_rating","pace","rebounds","assists")))
+              ("games","points","margin","adjusted_margin","offensive_rating","defensive_rating",
+               "net_rating","pace","rebounds","assists","blocks","turnovers","steals",
+               "fg_pct","fg3_pct","ft_pct","fg3a","fga")))
+FORECAST_KEYS=tuple(f"{role}_{target}" for role in ("champion","challenger") for target in ("home_win","margin","total"))
 HOLDOUT_PIN = "9c2ff11771db6783ade68463608b90a29cf3de59b92d1daddd6d76fe433dce39"
 
 
@@ -104,7 +110,76 @@ def research(root):
     return dict(contract="research-v1",rows=rows,candidates=candidates)
 
 
-def season_data(root,season):
+def certified_holdout(root):
+    path=root/"results/holdout/2025-26/33_evaluation.json"
+    if not path.is_file():
+        return None
+    report=read(path)
+    require(sha256(json.dumps(report,sort_keys=True,allow_nan=False).encode()).hexdigest()==HOLDOUT_PIN,
+            "Reviewed holdout report checksum mismatch")
+    return report
+
+
+def development_evidence(root):
+    """Verified base development matrix and original selected chronological OOF predictions."""
+    import pandas as pd
+    folder=root/"data/development-v1"
+    if not (folder/"manifest.json").is_file():
+        return None
+    meta=read(folder/"manifest.json")
+    audit=read(root/"data/integrity-report.json")
+    require(audit["status"]=="REPLAY_MATCH" and not audit["mismatches"]
+            and audit["dataset_manifest_sha256"]==file_hash(folder/"manifest.json"),
+            "Development integrity receipt mismatch")
+    x,y=(pd.read_parquet(checked(folder/(name+".parquet"),meta[name+"_sha256"])) for name in ("predictors","labels"))
+    require(x.index.is_unique and x.index.equals(y.index) and list(x)==meta["columns"] and len(x)==meta["rows"],
+            "Development predictor identity mismatch")
+    estimates={}; models={}
+    report=certified_holdout(root)
+    if report:
+        for key in FORECAST_KEYS:
+            selected=report["overall"][key]
+            run_id=selected["run_id"]
+            require(re.fullmatch("[0-9a-f]{32}",run_id),"Invalid selected run identity")
+            run=root/"artifacts/runs"/run_id
+            if not (run/"run.json").is_file():
+                continue
+            r=read(run/"run.json")
+            target=selected["target"]
+            require(r["run_id"]==run_id and r["target"]==target and key.endswith("_"+target)
+                    and r["dataset"]==audit["dataset_manifest_sha256"],
+                    "Selected backtest run identity mismatch")
+            f=pd.read_parquet(checked(run/"validation.parquet",r["predictions_sha256"]))
+            require(f.index.is_unique and set(f.index)<=set(y.index) and f.season.eq(y.loc[f.index,"season"]).all()
+                    and f.actual.eq(y.loc[f.index,target]).all(),"Backtest label or game mismatch")
+            # Selected ensembles/calibrators consume earlier base validation folds
+            # for warmup. Their own declared folds, not all base folds, are scored.
+            declared=r["folds"]
+            require(bool(declared) and set(declared)<=set(meta["folds"])
+                    and set(f.season)==set(declared),"Backtest fold coverage mismatch")
+            for season, fold in declared.items():
+                expected=y.index[y.season==season]
+                require(len(expected)>0
+                        and fold["validation"]==meta["folds"][season]["validation"]==len(expected)
+                        and set(f.loc[f.season==season].index)==set(expected),
+                        "Backtest validation coverage mismatch")
+            require(f.prediction.map(lambda v:numeric(v) is not None and (target!="home_win" or 0<=v<=1)).all(),
+                    "Invalid backtest prediction")
+            estimates[key]=f.prediction
+            models[key]={"name":selected["model"],"run_id":run_id}
+    return x,y,estimates,models
+
+
+def feature_coverage(x):
+    return {str(k):dict(missing=int(v),total=len(x)) for k,v in x.isna().sum().items()}
+
+
+def add_predictors(g, x):
+    row=x.loc[g["id"]]
+    g["predictors"]={str(k):numeric(v) for k,v in row.items()}
+
+
+def season_data(root,season,evidence=None):
     import pandas as pd
     folder=root/("data/holdout-v1/2025-26" if season=="2025-26" else "data/hub-v1/"+season)
     if not (folder/"manifest.json").is_file():
@@ -183,7 +258,29 @@ def season_data(root,season):
             records.setdefault(t,[]).append(w)
         for t,ident,name,vals in pending_players:
             player_history[t][ident].append((name,vals))
+    coverage={}
+    backtest_models={}
+    if season!="2025-26" and evidence is not None:
+        x,y,estimates,backtest_models=evidence
+        ix=y.index[y.season==season]
+        require(set(ix)=={g["id"] for g in out},"Development archive season mismatch")
+        coverage=feature_coverage(x.loc[ix])
+        for g in out:
+            gid=g["id"]
+            require(y.at[gid,"home_win"]==int(g["home_score"]>g["away_score"])
+                    and y.at[gid,"margin"]==g["home_score"]-g["away_score"]
+                    and y.at[gid,"total"]==g["home_score"]+g["away_score"],"Development archive labels mismatch")
+            add_predictors(g,x)
+            values={k:numeric(v.loc[gid]) for k,v in estimates.items() if gid in v.index}
+            if values:
+                g["backtest"]=values
     if season=="2025-26":
+        if "predictors.parquet" in meta["files"]:
+            x=load("predictors")
+            require(x.index.is_unique and set(x.index)=={g["id"] for g in out},"Holdout predictor coverage mismatch")
+            coverage=feature_coverage(x)
+            for g in out:
+                add_predictors(g,x)
         path=root/"results/holdout/2025-26/33_evaluation.json"
         if path.is_file():
             review=read(path)
@@ -196,7 +293,48 @@ def season_data(root,season):
                         and numeric(row["total"])==g["home_score"]+g["away_score"]
                         and numeric(row["home_win"])==int(g["home_score"]>g["away_score"]),"Holdout result mismatch")
                 g["holdout"]={k:numeric(row[k]) for k in ("champion_home_win","champion_margin","champion_total","challenger_home_win","challenger_margin","challenger_total")}
-    return dict(contract="historical-v1",season=season,games=out)
+    return dict(contract="historical-v1",season=season,games=out,coverage=coverage,backtest_models=backtest_models)
+
+
+def current_replay(root):
+    """Display existing Phase 3.8 evidence only, never issue or backfill the ledger."""
+    import pandas as pd
+    path=root/"results/local/37_current_season_replay.json"
+    if not path.is_file():
+        return None
+    r=read(path)
+    key=r["run_id"]
+    require(re.fullmatch("[0-9a-f]{24}",key) and
+            sha256(json.dumps(r["context"],sort_keys=True,allow_nan=False).encode()).hexdigest()[:24]==key
+            and r["prospective_predictions"]==0 and r["deployment_approved"] is False,"Invalid replay scope")
+    folder=root/"results/current-season/2026-27"/key
+    require(read(folder/"receipt.json")==r,"Replay receipt mismatch")
+    require(set(r["files"])=={"predictions.parquet","predictors.parquet","history.json"},"Invalid replay files")
+    for name,checksum in r["files"].items():
+        checked(folder/name,checksum)
+    f=pd.read_parquet(folder/"predictions.parquet")
+    x=pd.read_parquet(folder/"predictors.parquet")
+    require(f.index.is_unique and f.index.equals(x.index) and len(f)==r["games"]
+            and f.season.eq("2026-27").all() and f.prediction_type.eq("retrospective").all(),"Replay identity mismatch")
+    games=[]
+    for gid,row in f.iterrows():
+        h,a=row.home_team_id,row.away_team_id
+        hs,aws=numeric(row.home_score),numeric(row.away_score)
+        require(h in TEAMS and a in TEAMS and h!=a and hs is not None and aws is not None
+                and hs>0 and aws>0 and hs!=aws and row.margin==hs-aws and row.total==hs+aws
+                and row.home_win==int(hs>aws),"Invalid replay result")
+        def side(team,prefix):
+            vals={k:numeric(x.at[gid,prefix+k]) for k in FEATURES if prefix+k in x}
+            return dict(team=TEAMS[team],wins=None,losses=None,form=vals,players=[])
+        estimates={k:numeric(row[k]) for k in FORECAST_KEYS}
+        require(all(v is not None and (not k.endswith("home_win") or 0<=v<=1) for k,v in estimates.items()),
+                "Invalid replay prediction")
+        g=dict(id=gid,date=str(row.game_date)[:10],home=side(h,"home_"),away=side(a,"away_"),
+               home_score=int(hs),away_score=int(aws),replay=estimates)
+        add_predictors(g,x)
+        games.append(g)
+    return dict(contract="historical-v1",season="2026-27",games=games,coverage=feature_coverage(x),
+                replay_version=r["context"]["version"],replay_through=r["last_date"])
 
 
 def main():
@@ -207,11 +345,16 @@ def main():
     report=research(args.root)
     publish(args.destination/"research.json",report)
     found=[]
+    evidence=development_evidence(args.root)
     for season in SEASONS:
-        value=season_data(args.root,season)
+        value=season_data(args.root,season,evidence)
         if value is not None:
             publish(args.destination/f"season-{season}.json",value)
             found.append(season)
+    current=current_replay(args.root)
+    if current is not None:
+        publish(args.destination/"season-2026-27.json",current)
+        found.append("2026-27")
     print(json.dumps(dict(status="PUBLISHED_RESEARCH",research=len(report["rows"]),candidates=len(report["candidates"]),seasons=found)))
 
 

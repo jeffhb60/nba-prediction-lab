@@ -89,28 +89,29 @@ class LiveProvider:
         if value is None:
             return Snapshot(source="live",scenario="projection-missing",status="unavailable",
                 snapshot_at_utc=None,data_date=day,message="No valid live projection. Run a Phase 4 cycle and export it.",games=(),teams=())
-        fresh=now-value.snapshot_at_utc<=timedelta(minutes=15)
-        # Published advance estimates survive intraday schedule staleness only.
-        # Never show a preview on its own game date, nor on a later as-of date.
+        fresh = day == value.form_date and now - value.snapshot_at_utc <= timedelta(hours=24)
+        horizon = min(day, value.form_date) + timedelta(days=14)
+        # A published quote is immutable evidence, not a request to issue a new forecast.
+        # Older estimates remain dated; never show an advance preview past its scheduled start.
         games=tuple(g.model_copy(update={
-            "forecast":g.forecast if fresh else None,
-            "advance_preview":g.advance_preview if day==value.form_date and g.date>day else None
+            "advance_preview":g.advance_preview if g.status=="scheduled" and day<=g.date<=horizon
+                and g.scheduled_start_utc and now<g.scheduled_start_utc else None
         }) for g in value.games)
         return Snapshot(source="live",scenario="local-candidate",status="ready" if fresh else "stale",
             snapshot_at_utc=value.snapshot_at_utc,data_date=day,games=games,teams=value.teams,
-            message=("Live Hub snapshot and prospective local candidate forecasts; not deployment approved."
-                     if fresh else "Live schedule is stale; official forecasts withheld. Any advance previews are dated estimates, not confirmed fixtures. Refresh the operational cycle."))
+            message=(f"Data as of {value.form_date}; game-day and 14-day advance estimates."
+                     if fresh else f"Showing saved estimates from {value.form_date}. Daily refresh pending; schedule and form may have changed."))
 
     def snapshot(self):
         return self.view(self.read())
 
     def analytics_history(self):
         value=self.read()
-        return value.history if value and self.view(value).status=="ready" else ()
+        return value.history if value else ()
 
     def analytics_models(self):
         value=self.read()
-        return value.models if value and self.view(value).status=="ready" else ()
+        return value.models if value else ()
 
     def matchup(self, game_id):
         value=self.read()
@@ -120,7 +121,7 @@ class LiveProvider:
         g=next((g for g in snap.games if g.id==game_id),None)
         if g is None:
             return None
-        current=(snap.status=="ready" and g.date==value.form_date) or bool(g.advance_preview)
+        current=g.date==value.form_date or bool(g.advance_preview)
         past=value.past_forms.get(g.date)
         forms=value.forms if current else past.forms if past else {}
         players=value.players if current else past.players if past else {}

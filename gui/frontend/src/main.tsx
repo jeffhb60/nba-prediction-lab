@@ -72,7 +72,7 @@ function App() {
       if (v.contract_version !== "gui-v1")
         throw Error("Unsupported data contract");
       setSnapshot(v);
-      setDay((d) => d || v.data_date);
+      setDay((d) => d || (v.source === "live" ? "next14" : v.data_date));
     } catch (e) {
       setSnapshot(null);
       if (e instanceof ApiError && e.status === 401) forget();
@@ -322,6 +322,7 @@ function App() {
                   <div className="page-heading">
                     <div>
                       <h1>Predictions</h1>
+                      {snapshot.source === "live" && <p>Advance estimates use the latest observed form; accuracy may decline further out.</p>}
                     </div>
                   </div>
                   <div className="filter-bar">
@@ -331,6 +332,7 @@ function App() {
                         value={day}
                         onChange={(e) => setDay(e.target.value)}
                       >
+                        <option value="next14">Next 14 days</option>
                         <option value="all">All dates</option>
                         {[
                           ...new Set([
@@ -374,7 +376,7 @@ function App() {
                     <button
                       className="secondary"
                       onClick={() => {
-                        setDay(snapshot.data_date);
+                        setDay(snapshot.source === "live" ? "next14" : snapshot.data_date);
                         setStatus("all");
                         setQuery("");
                       }}
@@ -387,7 +389,7 @@ function App() {
                     <ForecastTable
                       games={games}
                       open={open}
-                      showDate={day === "all"}
+                      showDate={day === "all" || day === "next14"}
                     />
                   ) : (
                     <Empty message="No games match your filters." />

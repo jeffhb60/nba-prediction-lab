@@ -15,6 +15,11 @@ export const dateLabel = (d: string) =>
     month: "long",
     day: "numeric",
   }).format(new Date(d + "T12:00:00Z"));
+export function datePlus(d: string, days: number) {
+  const date = new Date(d + "T12:00:00Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0,10);
+}
 export function selectGames(
   s: Snapshot,
   date: string,
@@ -24,7 +29,7 @@ export function selectGames(
   const q = query.trim().toLowerCase();
   return s.games.filter(
     (g) =>
-      (date === "all" || g.date === date) &&
+      (date === "all" || (date === "next14" ? g.date >= s.data_date && g.date <= datePlus(s.data_date,14) : g.date === date)) &&
       (status === "all" || g.status === status) &&
       (!q ||
         [

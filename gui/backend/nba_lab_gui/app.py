@@ -115,7 +115,7 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
         return provider.capture() if hasattr(provider, "capture") else provider
 
     @app.get("/api/v1/history", response_model=HistoryReport)
-    def history_report(days: int = Query(28, ge=7, le=56), _: Account = Depends(current)):
+    def history_report(days: int = Query(28, ge=7, le=366), _: Account = Depends(current)):
         return history(captured_provider(), days)
 
     @app.get("/api/v1/performance", response_model=PerformanceReport)
