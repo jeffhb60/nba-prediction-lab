@@ -64,7 +64,9 @@ def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None, 
                 env["NBA_HUB_CA_FILE"] = str(ca)
             for key in ("VIRTUAL_ENV", "PYTHONPATH", "UV_PROJECT_ENVIRONMENT"):
                 env.pop(key, None)
-            ps = ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(hub / "hub.ps1")]
+            # Match Hub's managed task policy without changing user or machine policy.
+            ps = ["powershell.exe", "-NoProfile", "-NonInteractive",
+                  "-ExecutionPolicy", "RemoteSigned", "-File", str(hub / "hub.ps1")]
             lab = [sys.executable, str(ROOT / "operations.py")]
             date = today or datetime.now(ZoneInfo("America/New_York")).date()
             yesterday = (date - timedelta(days=1)).isoformat()

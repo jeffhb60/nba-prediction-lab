@@ -53,6 +53,14 @@ Include -At if you chose a time other than 09:00. Existing Phase 6C runs are
 not retroactively labeled as scheduled. The first actual scheduled
 execution remains an acceptance check.
 
+Each Hub child PowerShell invocation explicitly selects `RemoteSigned` for
+that process, matching the Hub managed task. This avoids dependence on an
+interactive PowerShell session's policy without changing CurrentUser or
+LocalMachine policy. Group Policy still takes precedence. If policy blocks
+the trusted local Hub script, stop and inspect the applicable policy rather
+than bypassing it. Confirm real scheduled execution separately from a manual
+run.
+
 ## Publication recovery
 
 After correcting the failure, a manual recovery can read the verified
