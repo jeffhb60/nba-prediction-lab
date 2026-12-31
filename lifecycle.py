@@ -1,4 +1,4 @@
-"""Read-only local model lifecycle review."""
+"""Local model lifecycle review and explicitly authorized candidate training."""
 from pathlib import Path
 import sys
 

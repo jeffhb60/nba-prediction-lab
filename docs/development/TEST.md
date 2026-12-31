@@ -1051,3 +1051,17 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 - [`InventoryTests::test_staged_only_does_not_select_candidate`](../../tests/production/test_lifecycle.py#L74) — staged only does not select candidate. Offline synthetic fixtures.
 - [`InventoryTests::test_ledger_missing_and_readonly_connection`](../../tests/production/test_lifecycle.py#L81) — ledger missing and readonly connection. Offline synthetic fixtures.
 - [`InventoryTests::test_review_separates_timing_and_refuses_conflicting_provenance`](../../tests/production/test_lifecycle.py#L97) — review separates timing and refuses conflicting provenance. Offline synthetic fixtures.
+
+### Phase 7B controlled retraining
+
+Run the production group. Synthetic fixtures only; no production training or live Hub contact.
+
+- [`AuthorizationTests::test_preview_and_explicit_confirmation`](../../tests/production/test_retraining.py#L41) — Preview and explicit confirmation.
+- [`AuthorizationTests::test_cli_rejects_missing_and_conflicting_authorization`](../../tests/production/test_retraining.py#L54) — Cli rejects missing and conflicting authorization.
+- [`AuthorizationTests::test_atomic_registration_and_repeat_no_fit`](../../tests/production/test_retraining.py#L62) — Atomic registration and repeat no fit.
+- [`AuthorizationTests::test_worker_failure_timeout_and_input_change_isolate_publication`](../../tests/production/test_retraining.py#L82) — Worker failure timeout and input change isolate publication.
+- [`AuthorizationTests::test_single_writer_and_no_overwrite`](../../tests/production/test_retraining.py#L99) — Single writer and no overwrite.
+- [`AuthorizationTests::test_split_whole_dates_and_minimum_sample`](../../tests/production/test_retraining.py#L112) — Split whole dates and minimum sample.
+- [`ChronologyTests::test_partition_refuses_alignment_and_future_date`](../../tests/production/test_retraining.py#L123) — Partition refuses alignment and future date.
+- [`ChronologyTests::test_actual_small_clone_fit_uses_training_rows_only`](../../tests/production/test_retraining.py#L135) — Actual small clone fit uses training rows only.
+- [`ChronologyTests::test_validation_quotes_before_outcomes_and_preserves_state`](../../tests/production/test_retraining.py#L161) — Validation quotes before outcomes and preserves state.

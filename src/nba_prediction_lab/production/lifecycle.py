@@ -1,4 +1,4 @@
-"""Inspect registered local candidates and paired prospective evidence without activation."""
+"""Review local candidates and explicitly stage retraining without activation."""
 import argparse
 from contextlib import closing, contextmanager
 from hashlib import sha256
@@ -103,7 +103,10 @@ def load_inventory(root):
 
 
 def inventory(root=ROOT):
-    return load_inventory(root)[0]
+    from .retraining import inventory as staged_inventory
+    result = load_inventory(root)[0]
+    result["retraining_candidates"] = staged_inventory(root)
+    return result
 
 
 @contextmanager
@@ -173,12 +176,27 @@ def review(root=ROOT):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("inventory", "review"))
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("inventory")
+    commands.add_parser("review")
+    train = commands.add_parser("train")
+    mode = train.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan", action="store_true")
+    mode.add_argument("--execute", action="store_true")
+    train.add_argument("--confirm-plan")
+    train.add_argument("--timeout-minutes", type=int, default=60)
     args = parser.parse_args(argv)
+    if args.command == "train" and (bool(args.confirm_plan) != args.execute):
+        parser.error("--execute requires --confirm-plan; --plan does not accept it")
     try:
-        result = inventory() if args.command == "inventory" else review()
+        if args.command == "train":
+            from . import retraining
+            result = (retraining.plan(timeout=args.timeout_minutes) if args.plan else
+                      retraining.execute(args.confirm_plan, timeout=args.timeout_minutes))
+        else:
+            result = inventory() if args.command == "inventory" else review()
         print(json.dumps(result, indent=2, allow_nan=False))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError, sqlite3.Error) as exc:
         # Do not print raw file contents, paths or model internals in failure diagnostics.
         print(json.dumps(dict(status="BLOCKED", reason=str(exc) if isinstance(exc, ReviewBlocked) else type(exc).__name__,
                               deployment_approved=False)))
