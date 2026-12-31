@@ -1,6 +1,26 @@
 # Changelog
 
-## 0.3.0 — release candidate (pending final acceptance)
+## 0.4.0 — Operational forecasting and prediction dashboard
+
+### Phase 4 — Forecasting and evaluation
+
+- Added advanced feature studies, model comparisons and uncertainty evaluation.
+- Connected NBA Data Hub to immutable pregame forecasts and final-score reconciliation.
+- Added matchup previews up to 14 weeks ahead using the latest observed statistics.
+- Added cached 2026–27 season replay with the frozen primary model and features
+  computed from earlier game dates only. Replay leaves prospective predictions intact.
+
+### Phase 5 — Dashboard
+
+- Added an authenticated Docker dashboard with searchable games, matchup
+  comparisons and team and date filters.
+- Added selected-range accuracy, correct and incorrect picks, and mean absolute
+  error in the predicted home-team margin.
+- Added daily scoring, cumulative and rolling accuracy, and model diagnostics.
+  Replay and prospective results stay separate. Prospective reports distinguish
+  verified tipoffs from scheduled times.
+
+## 0.3.0
 
 **Phase 3 — Audited model research and reproducible local application**
 

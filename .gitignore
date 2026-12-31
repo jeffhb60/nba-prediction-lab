@@ -1377,10 +1377,4 @@ Desktop.ini
 /gui/frontend/node_modules/vite/package.json
 /gui/frontend/node_modules/vite/README.md
 /gui/frontend/node_modules/.package-lock.json
-/gui/frontend/test-results/.last-run.json
-/gui/frontend/test-results/matchup.png
-/gui/frontend/test-results/mobile.png
-/gui/frontend/test-results/overview.png
-/gui/frontend/test-results/overview-light.png
-/gui/frontend/test-results/performance.png
-/gui/frontend/test-results/registry.png
+/gui/frontend/test-results/

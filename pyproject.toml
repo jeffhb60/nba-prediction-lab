@@ -1,6 +1,6 @@
 [project]
 name = "nba-prediction-lab"
-version = "0.3.0"
+version = "0.4.0"
 description = "Local-first NBA forecasting research and offline validation"
 readme = "README.md"
 requires-python = ">=3.12"
