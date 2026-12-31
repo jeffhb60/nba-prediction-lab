@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
@@ -31,10 +32,16 @@ def exclusive(folder):
 def invoke(cmd, cwd, env):
     result = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                             stdout=subprocess.PIPE, check=True)
+    if cmd[0] == "docker":
+        prefix = "Imported private projections: "
+        line = result.stdout.decode().strip()
+        if not line.startswith(prefix):
+            raise ValueError("Missing Docker publisher receipt")
+        return {"imported": int(line[len(prefix):])}
     return json.loads(result.stdout)
 
 
-def run(hub, state=STATE, config=CONFIG, call=invoke, today=None):
+def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None):
     phase = "configuration"
     with exclusive(state):
         report = {"status": "BLOCKED", "completed": []}
@@ -78,6 +85,46 @@ def run(hub, state=STATE, config=CONFIG, call=invoke, today=None):
             step("verify", lab + ["verify"], ROOT, {"status": "VERIFIED_LOCAL_LEDGER"})
             report.update(forecasts_created=cycle["forecasts_created"], counts=cycle["performance"]["counts"],
                           snapshot_id=cycle["snapshot_id"])
+            if publish:
+                replay = step("replay", lab + ["replay-season"], ROOT,
+                              {"status": "REPLAYED_SEASON", "season": cycle["season"],
+                               "cutoff": cycle["cutoff"], "prospective_predictions": 0,
+                               "deployment_approved": False})
+                phase = "replay coverage"
+                if replay["eligible"] != replay["replayed"] or replay["eligible"] != cycle["prior_games"]:
+                    raise ValueError(phase)
+                report["replayed"] = replay["replayed"]
+                report["cache_hit_days"] = replay["cache_hit_days"]
+                gui = ROOT / "gui"
+                phase = "staging"
+                with TemporaryDirectory(dir=state, prefix="export-") as folder:
+                    dest = Path(folder).resolve()
+                    research = [sys.executable, str(gui / "export_research.py"), "--destination", str(dest)]
+                    files = {"snapshot.json", "season-2026-27.json"}
+                    if publish == "full":
+                        summary = step("research", research, ROOT, {"status": "PUBLISHED_RESEARCH"})
+                        files.add("research.json")
+                        files.update(f"season-{season}.json" for season in summary["seasons"])
+                    else:
+                        step("research", research + ["--season-replay-only"], ROOT,
+                             {"status": "PUBLISHED_SEASON_REPLAY", "run_id": replay["run_id"]})
+                    phase = "replay identity"
+                    archive = json.loads((dest / "season-2026-27.json").read_bytes())["payload"]
+                    if (archive["replay_run_id"] != replay["run_id"] or
+                            archive["replay_cutoff"] != cycle["cutoff"]):
+                        raise ValueError(phase)
+                    step("live", [sys.executable, str(gui / "export_live.py"),
+                                  "--destination", str(dest / "snapshot.json")], ROOT,
+                         {"status": "PUBLISHED_GUI_PROJECTION"})
+                    phase = "export inventory"
+                    if {f.name for f in dest.iterdir() if f.is_file() and not f.is_symlink()} != files:
+                        raise ValueError(phase)
+                    env["GUI_PROJECTION_DIR"] = str(dest)
+                    step("publisher", ["docker", "compose", "-p", "nba-lab-live",
+                                       "-f", "compose.yaml", "-f", "compose.live.yaml",
+                                       "run", "--rm", "--no-deps", "publisher"], gui,
+                         {"imported": len(files)})
+                    report["imported"] = len(files)
             report["status"] = "COMPLETE"
         except Exception as error:
             report.update(failed_step=phase, error=type(error).__name__)
@@ -93,14 +140,17 @@ def main(argv=None):
     parser.add_argument("--hub", type=Path, default=ROOT.parent / "nba-data-hub")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--allow-local-candidate", action="store_true")
+    parser.add_argument("--publish", choices=["current", "full"],
+                        help="Refresh live and replay projections, optionally including research history")
     args = parser.parse_args(argv)
     if not args.execute:
-        print("PLAN: Hub start -> refresh -> health -> check -> local cycle -> verify")
+        print("PLAN: Hub start -> refresh -> health -> check -> local cycle -> verify"
+              + (f" -> replay -> export ({args.publish}) -> Docker publisher" if args.publish else ""))
         return 0
     if not args.allow_local_candidate:
         parser.error("--execute requires --allow-local-candidate")
     try:
-        report = run(args.hub.resolve())
+        report = run(args.hub.resolve(), publish=args.publish)
     except OSError as error:
         report = {"status": "BLOCKED", "failed_step": "lock or report storage",
                   "error": type(error).__name__}

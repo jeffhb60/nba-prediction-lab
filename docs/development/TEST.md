@@ -1007,3 +1007,13 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 - [`DailyTests::test_blocked_cycle_is_failure`](../../tests/operational/test_daily.py#L59) — blocked cycle is failure.
 - [`DailyTests::test_overlap_refused`](../../tests/operational/test_daily.py#L64) — overlap refused.
 - [`DailyTests::test_plan_and_opt_in`](../../tests/operational/test_daily.py#L69) — plan and opt in.
+
+### Phase 6B replay and publishing
+
+- [`DailyTests::test_current_publishes_two_documents`](../../tests/operational/test_daily.py#L110) — current publishes two documents.
+- [`DailyTests::test_full_includes_history`](../../tests/operational/test_daily.py#L116) — full includes history.
+- [`DailyTests::test_incomplete_replay_blocks_export`](../../tests/operational/test_daily.py#L119) — incomplete replay blocks export.
+- [`DailyTests::test_wrong_replay_blocks_live`](../../tests/operational/test_daily.py#L123) — wrong replay blocks live.
+- [`DailyTests::test_failed_live_skips_docker`](../../tests/operational/test_daily.py#L127) — failed live skips docker.
+- [`DailyTests::test_partial_import_is_failure`](../../tests/operational/test_daily.py#L134) — partial import is failure.
+- [`DailyTests::test_docker_receipt_parser`](../../tests/operational/test_daily.py#L137) — docker receipt parser.

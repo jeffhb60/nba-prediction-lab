@@ -72,3 +72,72 @@ class DailyTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 daily.main(["--execute"])
             run.assert_not_called()
+
+    def publish(self, mode="current", fault=None):
+        self.responses[4]["prior_games"] = 490
+        self.responses.append(dict(status="REPLAYED_SEASON", season="2026-27",
+                                   cutoff="2027-01-01", prospective_predictions=0,
+                                   deployment_approved=False, eligible=490, run_id="r",
+                                   replayed=489 if fault == "coverage" else 490, cache_hit_days=66))
+
+        def fake(cmd, cwd, env):
+            self.calls.append(cmd)
+            if len(self.calls) <= 7:
+                return self.responses[len(self.calls)-1]
+            if cmd[0] == "docker":
+                self.assertEqual(cmd[-1], "publisher")
+                self.assertEqual(cwd, daily.ROOT / "gui")
+                files = list(Path(env["GUI_PROJECTION_DIR"]).glob("*.json"))
+                return {"imported": 1 if fault == "receipt" else len(files)}
+            dest = Path(cmd[cmd.index("--destination")+1])
+            if dest.name == "snapshot.json":
+                if fault == "live":
+                    raise ValueError("private details")
+                dest.touch()
+                return {"status": "PUBLISHED_GUI_PROJECTION"}
+            self.staging = dest
+            payload = dict(replay_run_id="wrong" if fault == "identity" else "r",
+                           replay_cutoff="2027-01-01")
+            (dest / "season-2026-27.json").write_text(json.dumps({"payload": payload}))
+            if "--season-replay-only" in cmd:
+                return dict(status="PUBLISHED_SEASON_REPLAY", run_id="r")
+            (dest / "research.json").touch()
+            (dest / "season-2025-26.json").touch()
+            return dict(status="PUBLISHED_RESEARCH", seasons=["2025-26", "2026-27"])
+
+        return daily.run(self.root, self.root, self.config, fake, date(2027, 1, 1), publish=mode)
+
+    def test_current_publishes_two_documents(self):
+        result = self.publish()
+        self.assertEqual(result["imported"], 2)
+        self.assertEqual(result["replayed"], 490)
+        self.assertFalse(self.staging.exists())
+
+    def test_full_includes_history(self):
+        self.assertEqual(self.publish("full")["imported"], 4)
+
+    def test_incomplete_replay_blocks_export(self):
+        self.assertEqual(self.publish(fault="coverage")["failed_step"], "replay coverage")
+        self.assertEqual(len(self.calls), 7)
+
+    def test_wrong_replay_blocks_live(self):
+        self.assertEqual(self.publish(fault="identity")["failed_step"], "replay identity")
+        self.assertEqual(len(self.calls), 8)
+
+    def test_failed_live_skips_docker(self):
+        result = self.publish(fault="live")
+        self.assertEqual(result["failed_step"], "live")
+        self.assertNotIn("private details", str(result))
+        self.assertFalse(self.staging.exists())
+        self.assertEqual(len(self.calls), 9)
+
+    def test_partial_import_is_failure(self):
+        self.assertEqual(self.publish(fault="receipt")["failed_step"], "publisher")
+
+    def test_docker_receipt_parser(self):
+        with patch.object(daily.subprocess, "run") as child:
+            child.return_value.stdout = b"Imported private projections: 2\r\n"
+            self.assertEqual(daily.invoke(["docker"], self.root, {}), {"imported": 2})
+            child.return_value.stdout = b"unexpected output"
+            with self.assertRaises(ValueError):
+                daily.invoke(["docker"], self.root, {})

@@ -26,3 +26,25 @@ failure can leave the previous report intact. To pause, run
 
 GUI publishing and retrospective replay remain separate. No training,
 promotion or LLM calls occur.
+
+## Phase 6B — Optional dashboard publishing
+
+From the repository root, preview with
+`.\.venv\Scripts\python.exe daily.py --publish current`.
+Add `--execute --allow-local-candidate` to run the complete workflow.
+Omit --publish for Phase 6A behavior. The existing scheduled task command
+remains unchanged until scheduling is configured separately.
+
+Use --publish full to initialize the Docker volume or refresh older seasons
+and research diagnostics. It needs the local research artifacts. Use
+--publish current daily to reuse cached replay dates and update only the
+current season and live snapshot. Both modes require the current local GUI
+image and Docker Compose. The publisher targets nba-lab-live and does not
+start or rebuild the GUI. It imports from a fresh temporary directory,
+leaving manual gui-live exports untouched. Avoid manually publishing those
+older exports over a newer daily run.
+
+A failed export stops before Docker. Docker replaces files individually, so a
+failed import can leave a partial update. Inspect latest.json and rerun after
+correcting the cause. A complete import receipt confirms the file count only.
+Verify the dashboard in the running application separately.
