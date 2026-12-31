@@ -1042,3 +1042,12 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 - [`PublisherTests::test_replace_failure_rolls_back_and_new_files_removed`](../../tests/operational/test_daily_monitor.py#L166) — replace failure rolls back and new files removed.
 - [`PublisherTests::test_interrupted_batch_recovers_before_next_import`](../../tests/operational/test_daily_monitor.py#L178) — interrupted batch recovers before next import.
 - [`PublisherTests::test_current_import_preserves_other_seasons`](../../tests/operational/test_daily_monitor.py#L193) — current import preserves other seasons.
+
+### Phase 7A read-only model lifecycle review
+
+- [`InventoryTests::test_inventory_readonly_without_deserializing_model`](../../tests/production/test_lifecycle.py#L48) — inventory readonly without deserializing model. Offline synthetic fixtures.
+- [`InventoryTests::test_tamper_each_artifact_refused`](../../tests/production/test_lifecycle.py#L56) — tamper each artifact refused. Offline synthetic fixtures.
+- [`InventoryTests::test_inconsistent_readiness_and_invalid_identity_refused`](../../tests/production/test_lifecycle.py#L66) — inconsistent readiness and invalid identity refused. Offline synthetic fixtures.
+- [`InventoryTests::test_staged_only_does_not_select_candidate`](../../tests/production/test_lifecycle.py#L74) — staged only does not select candidate. Offline synthetic fixtures.
+- [`InventoryTests::test_ledger_missing_and_readonly_connection`](../../tests/production/test_lifecycle.py#L81) — ledger missing and readonly connection. Offline synthetic fixtures.
+- [`InventoryTests::test_review_separates_timing_and_refuses_conflicting_provenance`](../../tests/production/test_lifecycle.py#L97) — review separates timing and refuses conflicting provenance. Offline synthetic fixtures.

@@ -13,8 +13,12 @@
 | 3.9C | Documentation, packaging, Windows/Linux offline CI and final certification |
 | 4A | Advanced feature and model evaluation completed locally; retain Phase 3 reference |
 | 4B | Operational forecasting infrastructure implemented; scheduled-tipoff fallback implemented; live acceptance pending (v0.4.0 target) |
-| 5 | Planned: model lifecycle, manual retraining and promotion/rollback, automated monitoring/drift/performance, secure GUI (v0.5.0) |
-| 6 | Planned: production readiness and certification (v1.0.0) |
+| 5 | Authenticated dashboard, historical replay and separate performance cohorts (v0.4.0) |
+| 6 | Daily automation, GUI publication, scheduling, monitoring and recovery (v0.5.0; unattended acceptance pending local confirmation) |
+| 7A | [Read-only lifecycle inventory and review](development/PHASE_7A.md) |
+| 7B–7D | Controlled manual retraining, evaluation, promotion/rollback and GUI lifecycle management |
+| 8 | LLM-assisted analysis |
+| 9 | Production deployment and certification (v1.0.0) |
 | Later | New point-in-time data sources and evidence-driven scheduled retraining |
 
 Phase 4A is development-only. [Phase 4B](development/PHASE_4B.md) is offline-tested,
