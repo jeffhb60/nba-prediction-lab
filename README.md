@@ -11,15 +11,15 @@ Windows 11, PowerShell, PyCharm, Python 3.12 and uv are the reviewed workflow.
 For a **new** checkout/environment:
 
 ```powershell
-uv sync --locked --python 3.12
-uv pip install -r requirements-full.txt
+uv venv --python 3.12
+uv pip install -r requirements-full.txt "pandas-stubs~=2.2.3"
 uv run --no-sync python runner.py notebooks list
 uv run --no-sync python runner.py tests run --all
 ```
 
-For an existing verified modeling environment, **do not run uv sync**. It
-can replace/remove the original optional dependencies; use the existing
-interpreter and `uv run --no-sync`. See [installation](docs/development/installation.md).
+For an existing verified modeling environment, **do not run uv sync**. The root
+project is now unmanaged to prevent automatic dependency replacement. Use the
+existing interpreter directly or `uv run --no-sync`. See [installation](docs/development/installation.md).
 
 ```powershell
 uv run --no-sync python runner.py

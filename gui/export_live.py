@@ -264,6 +264,19 @@ def forms_from_logs(root, receipt, rows, read_rows):
 def projection(root, clock=None, read_rows=parquet):
     now=clock or datetime.now(timezone.utc)
     receipt,predictions,events=read_ledger(root)
+    if (root / "lifecycle-v1" / "events").exists():
+        # Only the default checkout ledger can be bound to its activation journal.
+        require(root.resolve() == (ROOT / "data/operational-v1").resolve(),
+                "Cannot verify activation for external ledger")
+        import sys
+        sys.path.insert(0, str(ROOT / "src"))
+        from nba_prediction_lab.production.activation import history
+        activation_events = history(ROOT)
+        if activation_events:
+            event = activation_events[-1]
+            require(receipt["model"]["version"] == event["to"]
+                    and utc(receipt["capture_finished"]) >= utc(event["created_at_utc"]),
+                    "Activation changed; run a fresh operational cycle before publishing")
     observed=utc(receipt["schedule_observed_at"])
     require(timedelta(0)<=now-observed<=timedelta(hours=24),"Schedule stale or future-dated; run a fresh Phase 4 cycle")
     require(utc(receipt["capture_finished"])<=now,"Future capture")

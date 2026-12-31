@@ -157,7 +157,13 @@ def replay(root=ROOT):
     sid, snapshot, raw, schedule = archived_inputs(root)
     package, manifest, entry = service.current.candidate(root)
     model = service.model_info(package, manifest, entry)
-    require(snapshot["model"] == model, "Archived snapshot uses a different candidate")
+    # Keep full-season replay on the original frozen model. A retrained model
+    # contains current-season labels and cannot be replayed before its cutoff.
+    if snapshot["model"] != model:
+        from nba_prediction_lab.production import activation
+        active = activation.operational_candidate(root)
+        require(snapshot["model"] == service.model_info(*active),
+                "Archived snapshot uses a different candidate")
     cutoff = snapshot["cutoff"]
     x, y, games, audit, *_ = features.audited(raw, cutoff, package["features"], schedule)
     require(len(x) == snapshot["prior_games"] == len(features.past_games(schedule, cutoff)),

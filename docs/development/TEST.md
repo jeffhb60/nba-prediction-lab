@@ -1065,3 +1065,20 @@ Run the production group. Synthetic fixtures only; no production training or liv
 - [`ChronologyTests::test_partition_refuses_alignment_and_future_date`](../../tests/production/test_retraining.py#L123) — Partition refuses alignment and future date.
 - [`ChronologyTests::test_actual_small_clone_fit_uses_training_rows_only`](../../tests/production/test_retraining.py#L135) — Actual small clone fit uses training rows only.
 - [`ChronologyTests::test_validation_quotes_before_outcomes_and_preserves_state`](../../tests/production/test_retraining.py#L161) — Validation quotes before outcomes and preserves state.
+
+### Phase 7C paired comparison and local activation
+
+Offline synthetic fixtures only; no real training, Hub contact or deployment.
+
+- [`ActivationTests::test_plan_readonly_and_explicit_authorization`](../../tests/production/test_activation.py#L31) — Plan readonly and explicit authorization.
+- [`ActivationTests::test_atomic_activation_and_rollback_preserve_history`](../../tests/production/test_activation.py#L45) — Atomic activation and rollback preserve history.
+- [`ActivationTests::test_failed_publication_and_busy_lock_leave_active_unchanged`](../../tests/production/test_activation.py#L59) — Failed publication and busy lock leave active unchanged.
+- [`ActivationTests::test_history_tamper_never_falls_back`](../../tests/production/test_activation.py#L71) — History tamper never falls back.
+- [`ActivationTests::test_operational_selection_verifies_pinned_target`](../../tests/production/test_activation.py#L80) — Operational selection verifies pinned target.
+- [`ActivationTests::test_thresholds_cannot_remove_prospective_requirement`](../../tests/production/test_activation.py#L93) — Thresholds cannot remove prospective requirement.
+- [`ActivationTests::test_shadow_path_is_separate_and_rejects_traversal`](../../tests/production/test_activation.py#L103) — Shadow path is separate and rejects traversal.
+- [`PairedTests::test_paired_metrics_calibration_intervals_and_regression_gate`](../../tests/production/test_activation.py#L111) — Paired metrics calibration intervals and regression gate.
+- [`PairedTests::test_prospective_actual_required_and_matches_predictors`](../../tests/production/test_activation.py#L130) — Prospective actual required and matches predictors.
+- [`PairedTests::test_candidate_history_prefix_is_not_replayed_twice`](../../tests/production/test_activation.py#L149) — Candidate history prefix is not replayed twice.
+- [`PairedTests::test_shadow_cycle_does_not_touch_main_prediction_ledger`](../../tests/production/test_activation.py#L167) — Shadow cycle does not touch main prediction ledger.
+- [`PairedTests::test_dashboard_refuses_pre_activation_snapshot_even_after_rollback`](../../tests/production/test_activation.py#L193) — Dashboard refuses stale cycle publication after rollback.

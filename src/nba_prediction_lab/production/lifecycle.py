@@ -106,6 +106,8 @@ def inventory(root=ROOT):
     from .retraining import inventory as staged_inventory
     result = load_inventory(root)[0]
     result["retraining_candidates"] = staged_inventory(root)
+    from .activation import selected
+    result["active_local_candidate"] = selected(root) or result["configured_local_candidate"]
     return result
 
 
@@ -185,14 +187,44 @@ def main(argv=None):
     mode.add_argument("--execute", action="store_true")
     train.add_argument("--confirm-plan")
     train.add_argument("--timeout-minutes", type=int, default=60)
+    commands.add_parser("history")
+    comparison = commands.add_parser("compare")
+    comparison.add_argument("version")
+    comparison.add_argument("--policy", type=Path)
+    shadow = commands.add_parser("shadow")
+    shadow.add_argument("version")
+    shadow.add_argument("--execute", action="store_true", required=True)
+    for name in ("promote", "rollback"):
+        command = commands.add_parser(name)
+        if name == "promote":
+            command.add_argument("version")
+            command.add_argument("--policy", type=Path)
+        mode = command.add_mutually_exclusive_group(required=True)
+        mode.add_argument("--plan", action="store_true")
+        mode.add_argument("--execute", action="store_true")
+        command.add_argument("--confirm-plan")
     args = parser.parse_args(argv)
-    if args.command == "train" and (bool(args.confirm_plan) != args.execute):
+    if args.command in ("train", "promote", "rollback") and (bool(args.confirm_plan) != args.execute):
         parser.error("--execute requires --confirm-plan; --plan does not accept it")
     try:
         if args.command == "train":
             from . import retraining
             result = (retraining.plan(timeout=args.timeout_minutes) if args.plan else
                       retraining.execute(args.confirm_plan, timeout=args.timeout_minutes))
+        elif args.command in ("compare", "promote", "rollback", "shadow", "history"):
+            from . import activation
+            path = getattr(args, "policy", None)
+            limits = json.loads(path.read_text(encoding="utf-8")) if path else None
+            if args.command == "compare":
+                result = activation.compare(args.version, thresholds=limits)
+            elif args.command == "history":
+                result = dict(status="ACTIVATION_HISTORY", events=activation.history())
+            elif args.command == "shadow":
+                result = activation.shadow(args.version)
+            else:
+                version = getattr(args, "version", None)
+                result = (activation.proposal(args.command, version, thresholds=limits) if args.plan else
+                          activation.apply(args.command, args.confirm_plan, version, thresholds=limits))
         else:
             result = inventory() if args.command == "inventory" else review()
         print(json.dumps(result, indent=2, allow_nan=False))

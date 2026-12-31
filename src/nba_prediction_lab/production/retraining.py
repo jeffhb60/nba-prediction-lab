@@ -209,6 +209,7 @@ def fit_components(parent, manifest, base, x, y, extra, state, version, prod):
     """Clone fixed pipelines; no hyperparameter search or learned meta-model fit."""
     import pandas as pd
     from sklearn.base import clone
+    from sklearn.linear_model import LogisticRegression
 
     b = base["bundle"]
     labels = pd.concat([b["y"], base["y"], y], verify_integrity=True)
@@ -238,8 +239,15 @@ def fit_components(parent, manifest, base, x, y, extra, state, version, prod):
         estimator = clone(original.pipeline)
         params = estimator.get_params(deep=True)
         # Frozen estimators are seeded; explicitly bound estimator-level parallelism.
-        estimator.set_params(**{k: 1 for k in params if k.split("__")[-1] in
-                                {"n_jobs", "nthread", "thread_count"}})
+        bounded = {}
+        for k in params:
+            prefix, _, parameter = k.rpartition("__")
+            if parameter not in {"n_jobs", "nthread", "thread_count"}:
+                continue
+            owner = params[prefix] if prefix else estimator
+            # sklearn >=1.8 LogisticRegression ignores n_jobs and deprecates it.
+            bounded[k] = None if parameter == "n_jobs" and isinstance(owner, LogisticRegression) else 1
+        estimator.set_params(**bounded)
         pipeline = prod.fit_weighted(estimator, matrix, labels.loc[keep, t],
                                      labels.loc[keep, "season"], detail["half_life"])
         models[name] = prod.cold.Forecast(pipeline, deepcopy(state), t, variant)

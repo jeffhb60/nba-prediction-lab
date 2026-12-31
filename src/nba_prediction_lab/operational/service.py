@@ -1,5 +1,6 @@
 """Operational orchestration. No training, research writes or model promotion."""
 from pathlib import Path
+from nba_prediction_lab.production import activation
 from datetime import date, timedelta
 
 from threadpoolctl import threadpool_limits
@@ -24,7 +25,7 @@ def model_info(package, manifest, entry):
 
 
 def audit_history(root=ROOT, source=None, clock=c.now):
-    package, manifest, _ = current.candidate(root)
+    package, manifest, _ = activation.operational_candidate(root)
     source = source or Source(root/PRIVATE/"objects")
     cutoff = c.day(clock())
     raw, hashes = source.history()
@@ -68,12 +69,12 @@ def advance_previews(rows, cutoff, loaded, history, league, columns, clock):
     return result
 
 
-def perform(root, ledger, source, *, allow_local_candidate=False, clock=c.now):
+def perform(root, ledger, source, *, allow_local_candidate=False, clock=c.now, select=activation.operational_candidate, previews_enabled=True):
     """One cycle: fetch, audit, compute, recheck, persist, reconcile."""
     source.check()
     started = clock()
     cutoff = c.day(started)
-    package, manifest, entry = current.candidate(root)
+    package, manifest, entry = select(root)
     lineage = model_info(package, manifest, entry)
     raw, hashes = source.history()
     first, _ = source.schedule(clock)
@@ -88,7 +89,7 @@ def perform(root, ledger, source, *, allow_local_candidate=False, clock=c.now):
         predictors = x.astype(object).where(x.notna(), None).to_dict("index")
         # Recheck live schedule immediately after inference. Never substitute a
         # changed fixture in a previously computed model row.
-    previews = advance_previews(first, cutoff, loaded, history, league, package["features"], clock) if allow_local_candidate else {}
+    previews = advance_previews(first, cutoff, loaded, history, league, package["features"], clock) if allow_local_candidate and previews_enabled else {}
     final, schedule_hash = source.schedule(clock)
     if c.day(clock()) != cutoff:
         raise c.Blocked("Calendar cutoff changed during cycle")
@@ -101,7 +102,7 @@ def perform(root, ledger, source, *, allow_local_candidate=False, clock=c.now):
         if new and all(r[k] == new[k] for k in r if k != "snapshot_at_utc"):
             slate.append(new)
     # Revalidate the candidate registration before committing forecasts.
-    _, re_manifest, re_entry = current.candidate(root)
+    _, re_manifest, re_entry = select(root)
     if re_manifest != manifest or re_entry != entry:
         raise c.Blocked("Candidate registration changed during cycle")
     previews = {key: dict(value, fixture=final[key]) for key, value in previews.items()
@@ -129,11 +130,16 @@ def cycle(root=ROOT, *, allow_local_candidate=False, source=None, clock=c.now):
     ledger = open_ledger(root)
     try:
         source = source or Source(root/PRIVATE/"objects")
-        result = perform(root, ledger, source, allow_local_candidate=allow_local_candidate, clock=clock)
+        with activation.exclusive(root):
+            result = perform(root, ledger, source, allow_local_candidate=allow_local_candidate, clock=clock)
+            result["performance_source_fresh"] = True
+            result["performance"] = reporting.report(ledger, clock)
+            ledger.cycle(result)
+            return result
     except Exception as exc:
         # Block, do not silently proceed with stale data. Avoid printing secrets
         # or raw HTTP payloads; the known validation error is operator-readable.
-        result = dict(status="BLOCKED", reason=str(exc) if isinstance(exc, c.Blocked)
+        result = dict(status="BLOCKED", reason=str(exc) if isinstance(exc, (c.Blocked, activation.lc.ReviewBlocked))
                       else type(exc).__name__ + ": check Hub, candidate and audited history",
                       deployment_approved=False)
     result["performance_source_fresh"] = result["status"] != "BLOCKED"
