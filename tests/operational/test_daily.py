@@ -186,3 +186,12 @@ class DailyTests(unittest.TestCase):
             child.side_effect = daily.subprocess.CalledProcessError(1, "docker")
             with self.assertRaises(daily.subprocess.CalledProcessError):
                 daily.invoke(["docker", "compose", "up", "--wait", "gui"], self.root, {})
+
+    def test_hub_child_uses_process_scoped_remote_signed(self):
+        self.assertEqual(self.execute()["status"], "COMPLETE")
+        prefix = ["powershell.exe", "-NoProfile", "-NonInteractive",
+                  "-ExecutionPolicy", "RemoteSigned", "-File", str(self.root / "hub.ps1")]
+        self.assertEqual(self.calls[:3], [
+            prefix + ["start"], prefix + ["refresh", "--execute"], prefix + ["health"],
+        ])
+        self.assertFalse(any("-ExecutionPolicy" in cmd for cmd in self.calls[3:]))

@@ -11,6 +11,8 @@
   publication and dashboard health checks.
 - Added Windows Task Scheduler registration with configurable daily timing,
   overlap protection and missed-start handling.
+- Set the Hub child PowerShell execution policy to process-scoped RemoteSigned
+  for unattended runs without changing persistent Windows execution policy.
 - Added persistent run history, stage-level status, stale and missed run
   detection, and manual publication recovery from a verified current-day cycle.
 - Added publication integrity checks and retained prior verified dashboard data

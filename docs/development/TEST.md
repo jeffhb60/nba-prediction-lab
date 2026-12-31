@@ -1025,6 +1025,7 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 - [`DailyTests::test_import_failure_skips_gui`](../../tests/operational/test_daily.py#L167) — import failure skips gui.
 - [`DailyTests::test_gui_requires_publish`](../../tests/operational/test_daily.py#L172) — gui requires publish.
 - [`DailyTests::test_compose_wait_receipt`](../../tests/operational/test_daily.py#L180) — compose wait receipt.
+- [`DailyTests::test_hub_child_uses_process_scoped_remote_signed`](../../tests/operational/test_daily.py#L190) — scope the Hub PowerShell execution policy to its child process.
 
 ### Phase 6D monitoring and failure recovery
 
