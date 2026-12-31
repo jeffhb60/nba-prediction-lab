@@ -1,4 +1,4 @@
-"""Phase 6A daily local forecast job. Without --execute, print the plan only."""
+"""Daily local forecast and dashboard job. Without --execute, print the plan only."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -33,6 +33,9 @@ def invoke(cmd, cwd, env):
     result = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                             stdout=subprocess.PIPE, check=True)
     if cmd[0] == "docker":
+        if cmd[1:2] == ["compose"] and cmd[-1] == "gui" and "--wait" in cmd:
+            # Compose exits successfully only after the configured healthcheck passes.
+            return {"status": "HEALTHY"}
         prefix = "Imported private projections: "
         line = result.stdout.decode().strip()
         if not line.startswith(prefix):
@@ -41,7 +44,9 @@ def invoke(cmd, cwd, env):
     return json.loads(result.stdout)
 
 
-def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None):
+def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None, start_gui=False):
+    if start_gui and not publish:
+        raise ValueError("GUI startup requires publishing")
     phase = "configuration"
     with exclusive(state):
         report = {"status": "BLOCKED", "completed": []}
@@ -120,11 +125,16 @@ def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None):
                     if {f.name for f in dest.iterdir() if f.is_file() and not f.is_symlink()} != files:
                         raise ValueError(phase)
                     env["GUI_PROJECTION_DIR"] = str(dest)
-                    step("publisher", ["docker", "compose", "-p", "nba-lab-live",
-                                       "-f", "compose.yaml", "-f", "compose.live.yaml",
-                                       "run", "--rm", "--no-deps", "publisher"], gui,
+                    compose = ["docker", "compose", "-p", "nba-lab-live",
+                               "-f", "compose.yaml", "-f", "compose.live.yaml"]
+                    step("publisher", compose + ["run", "--rm", "--no-deps", "publisher"], gui,
                          {"imported": len(files)})
                     report["imported"] = len(files)
+                    if start_gui:
+                        step("gui", compose + ["up", "--detach", "--no-build", "--no-recreate",
+                                              "--pull", "never", "--wait", "--wait-timeout", "120",
+                                              "gui"], gui, {"status": "HEALTHY"})
+                        report["gui"] = {"status": "HEALTHY", "url": "http://127.0.0.1:8502"}
             report["status"] = "COMPLETE"
         except Exception as error:
             report.update(failed_step=phase, error=type(error).__name__)
@@ -142,15 +152,20 @@ def main(argv=None):
     parser.add_argument("--allow-local-candidate", action="store_true")
     parser.add_argument("--publish", choices=["current", "full"],
                         help="Refresh live and replay projections, optionally including research history")
+    parser.add_argument("--start-gui", action="store_true",
+                        help="Start the existing live GUI after publishing and wait for health")
     args = parser.parse_args(argv)
+    if args.start_gui and not args.publish:
+        parser.error("--start-gui requires --publish")
     if not args.execute:
         print("PLAN: Hub start -> refresh -> health -> check -> local cycle -> verify"
-              + (f" -> replay -> export ({args.publish}) -> Docker publisher" if args.publish else ""))
+              + (f" -> replay -> export ({args.publish}) -> Docker publisher" if args.publish else "")
+              + (" -> GUI startup and health" if args.start_gui else ""))
         return 0
     if not args.allow_local_candidate:
         parser.error("--execute requires --allow-local-candidate")
     try:
-        report = run(args.hub.resolve(), publish=args.publish)
+        report = run(args.hub.resolve(), publish=args.publish, start_gui=args.start_gui)
     except OSError as error:
         report = {"status": "BLOCKED", "failed_step": "lock or report storage",
                   "error": type(error).__name__}

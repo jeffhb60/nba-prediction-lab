@@ -73,7 +73,7 @@ class DailyTests(unittest.TestCase):
                 daily.main(["--execute"])
             run.assert_not_called()
 
-    def publish(self, mode="current", fault=None):
+    def publish(self, mode="current", fault=None, start_gui=False):
         self.responses[4]["prior_games"] = 490
         self.responses.append(dict(status="REPLAYED_SEASON", season="2026-27",
                                    cutoff="2027-01-01", prospective_predictions=0,
@@ -85,6 +85,14 @@ class DailyTests(unittest.TestCase):
             if len(self.calls) <= 7:
                 return self.responses[len(self.calls)-1]
             if cmd[0] == "docker":
+                if cmd[-1] == "gui":
+                    self.assertEqual(cmd[1:6], ["compose", "-p", "nba-lab-live", "-f", "compose.yaml"])
+                    for flag in ("--no-build", "--no-recreate", "--wait", "--pull", "never"):
+                        self.assertIn(flag, cmd)
+                    self.assertTrue(Path(env["GUI_PROJECTION_DIR"]).exists())
+                    if fault == "gui":
+                        raise ValueError("health timeout")
+                    return {"status": "HEALTHY"}
                 self.assertEqual(cmd[-1], "publisher")
                 self.assertEqual(cwd, daily.ROOT / "gui")
                 files = list(Path(env["GUI_PROJECTION_DIR"]).glob("*.json"))
@@ -105,7 +113,7 @@ class DailyTests(unittest.TestCase):
             (dest / "season-2025-26.json").touch()
             return dict(status="PUBLISHED_RESEARCH", seasons=["2025-26", "2026-27"])
 
-        return daily.run(self.root, self.root, self.config, fake, date(2027, 1, 1), publish=mode)
+        return daily.run(self.root, self.root, self.config, fake, date(2027, 1, 1), publish=mode, start_gui=start_gui)
 
     def test_current_publishes_two_documents(self):
         result = self.publish()
@@ -141,3 +149,40 @@ class DailyTests(unittest.TestCase):
             child.return_value.stdout = b"unexpected output"
             with self.assertRaises(ValueError):
                 daily.invoke(["docker"], self.root, {})
+
+    def test_gui_starts_after_publisher(self):
+        result = self.publish(start_gui=True)
+        self.assertEqual(result["status"], "COMPLETE")
+        self.assertEqual(result["completed"][-2:], ["publisher", "gui"])
+        self.assertEqual(result["gui"]["status"], "HEALTHY")
+        self.assertFalse(self.staging.exists())
+
+    def test_gui_failure_preserves_completed_import(self):
+        result = self.publish(fault="gui", start_gui=True)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["failed_step"], "gui")
+        self.assertEqual(result["imported"], 2)
+        self.assertNotIn("gui", result["completed"])
+
+    def test_import_failure_skips_gui(self):
+        result = self.publish(fault="receipt", start_gui=True)
+        self.assertEqual(result["failed_step"], "publisher")
+        self.assertEqual(self.calls[-1][-1], "publisher")
+
+    def test_gui_requires_publish(self):
+        with patch.object(daily, "run") as run:
+            with self.assertRaises(SystemExit):
+                daily.main(["--start-gui"])
+            run.assert_not_called()
+        with self.assertRaises(ValueError):
+            daily.run(self.root, self.root, self.config, start_gui=True)
+
+    def test_compose_wait_receipt(self):
+        with patch.object(daily.subprocess, "run") as child:
+            child.return_value.stdout = b""
+            self.assertEqual(daily.invoke(["docker", "compose", "up", "--wait", "gui"],
+                                          self.root, {}), {"status": "HEALTHY"})
+            self.assertTrue(child.call_args.kwargs["check"])
+            child.side_effect = daily.subprocess.CalledProcessError(1, "docker")
+            with self.assertRaises(daily.subprocess.CalledProcessError):
+                daily.invoke(["docker", "compose", "up", "--wait", "gui"], self.root, {})

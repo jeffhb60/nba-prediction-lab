@@ -1010,10 +1010,18 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 
 ### Phase 6B replay and publishing
 
-- [`DailyTests::test_current_publishes_two_documents`](../../tests/operational/test_daily.py#L110) — current publishes two documents.
-- [`DailyTests::test_full_includes_history`](../../tests/operational/test_daily.py#L116) — full includes history.
-- [`DailyTests::test_incomplete_replay_blocks_export`](../../tests/operational/test_daily.py#L119) — incomplete replay blocks export.
-- [`DailyTests::test_wrong_replay_blocks_live`](../../tests/operational/test_daily.py#L123) — wrong replay blocks live.
-- [`DailyTests::test_failed_live_skips_docker`](../../tests/operational/test_daily.py#L127) — failed live skips docker.
-- [`DailyTests::test_partial_import_is_failure`](../../tests/operational/test_daily.py#L134) — partial import is failure.
-- [`DailyTests::test_docker_receipt_parser`](../../tests/operational/test_daily.py#L137) — docker receipt parser.
+- [`DailyTests::test_current_publishes_two_documents`](../../tests/operational/test_daily.py#L118) — current publishes two documents.
+- [`DailyTests::test_full_includes_history`](../../tests/operational/test_daily.py#L124) — full includes history.
+- [`DailyTests::test_incomplete_replay_blocks_export`](../../tests/operational/test_daily.py#L127) — incomplete replay blocks export.
+- [`DailyTests::test_wrong_replay_blocks_live`](../../tests/operational/test_daily.py#L131) — wrong replay blocks live.
+- [`DailyTests::test_failed_live_skips_docker`](../../tests/operational/test_daily.py#L135) — failed live skips docker.
+- [`DailyTests::test_partial_import_is_failure`](../../tests/operational/test_daily.py#L142) — partial import is failure.
+- [`DailyTests::test_docker_receipt_parser`](../../tests/operational/test_daily.py#L145) — docker receipt parser.
+
+### Phase 6C GUI startup
+
+- [`DailyTests::test_gui_starts_after_publisher`](../../tests/operational/test_daily.py#L153) — gui starts after publisher.
+- [`DailyTests::test_gui_failure_preserves_completed_import`](../../tests/operational/test_daily.py#L160) — gui failure preserves completed import.
+- [`DailyTests::test_import_failure_skips_gui`](../../tests/operational/test_daily.py#L167) — import failure skips gui.
+- [`DailyTests::test_gui_requires_publish`](../../tests/operational/test_daily.py#L172) — gui requires publish.
+- [`DailyTests::test_compose_wait_receipt`](../../tests/operational/test_daily.py#L180) — compose wait receipt.
