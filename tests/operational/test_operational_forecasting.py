@@ -62,12 +62,14 @@ class ContractTests(unittest.TestCase):
     def test_schedule_requires_complete_fresh_utc_unique_and_valid_optional_actual_start(self):
         valid = row()
         for k, value in (("scope_complete", False), ("scheduled_start_utc", "2026-12-05"),
-                         ("snapshot_at_utc", c.stamp(CLOCK-timedelta(hours=1))),
+                         ("snapshot_at_utc", c.stamp(CLOCK-timedelta(hours=24, seconds=1))),
                          ("snapshot_at_utc", c.stamp(CLOCK+timedelta(seconds=1))),
                          ("game_type", "playoffs"), ("neutral_site", None), ("status", "unknown"),
                          ("home_score", 20), ("actual_start_utc", valid["scheduled_start_utc"])):
             with self.subTest(field=k), self.assertRaises(c.Blocked):
                 normalize([dict(valid, **{k:value})])
+        for age in (timedelta(hours=1), timedelta(hours=24)):
+            self.assertIn(valid["game_id"], normalize([dict(valid, snapshot_at_utc=c.stamp(CLOCK-age))]))
         with self.assertRaises(c.Blocked):
             normalize([valid, valid])
         old = row(date="2026-12-04", state="final")

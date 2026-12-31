@@ -145,6 +145,19 @@ class LiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.project()
 
+    def test_export_schedule_freshness_boundary(self):
+        before=self.db.read_bytes()
+        observed=export.utc(AT)
+        reader=export.parquet if os.environ.get("NBA_TEST_REAL_PARQUET")=="1" else lambda path:self.raw[path]
+        for age in (timedelta(hours=1),timedelta(hours=24)):
+            result=export.projection(self.root,observed+age,reader)
+            self.assertEqual(result["snapshot_at_utc"],AT)
+            self.assertEqual(result["form_date"],DAY)
+        for age in (timedelta(hours=24,seconds=1),-timedelta(seconds=1)):
+            with self.assertRaisesRegex(ValueError,"Schedule stale or future-dated"):
+                export.projection(self.root,observed+age,reader)
+        self.assertEqual(self.db.read_bytes(),before)
+
     def test_tampered_archive_refused(self):
         next(iter(self.raw)).write_bytes(b"tampered")
         with self.assertRaises(ValueError):

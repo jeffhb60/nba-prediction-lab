@@ -67,7 +67,8 @@ without contacting NBA Data Hub or issuing new prospective predictions:
 Use full instead of current only when the full research export needs repair.
 Recovery will refuse an absent, blocked or previous-day latest cycle.
 Existing exporter freshness checks still apply (the live schedule snapshot
-must be no more than 15 minutes old). A later recovery may require a fresh
+must be no more than 24 hours old and cannot be future-dated). The 15-minute
+pregame cutoff stays unchanged. A later recovery may require a fresh
 normal daily run after checking provider and Hub health. Never clear a
 provider denial or loop retries. For a GUI-only failure after successful
 publication, starting the existing GUI container manually also preserves

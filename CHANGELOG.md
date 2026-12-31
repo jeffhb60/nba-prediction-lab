@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.5.0 — Daily automation, monitoring and recovery
+
+### Phase 6 — Operational automation
+
+- Added an explicit daily workflow for Hub startup, refresh, health checks,
+  prospective local-candidate forecasting, outcome reconciliation and ledger
+  verification.
+- Automated cached season replay, private GUI projection exports, Docker
+  publication and dashboard health checks.
+- Added Windows Task Scheduler registration with configurable daily timing,
+  overlap protection and missed-start handling.
+- Added persistent run history, stage-level status, stale and missed run
+  detection, and manual publication recovery from a verified current-day cycle.
+- Added publication integrity checks and retained prior verified dashboard data
+  when publication fails.
+- Extended schedule snapshot freshness to 24 hours while retaining the strict
+  15-minute pregame lead requirement and safeguards against future-dated data.
+
+### Validation and boundaries
+
+- Offline operational, monitoring and GUI live-projection tests cover the
+  workflow, recovery, timing and publication safeguards.
+- First unattended scheduled execution requires local acceptance before tagging.
+- No automatic retraining, promotion, provider retries or rewriting of immutable
+  predictions. Retrospective and prospective evidence remain separate.
+- Existing model artifacts and dependency pins are unchanged. The root lockfile
+  update changes only the project version; do not sync over a verified model
+  environment.
+
 ## 0.4.0 — Operational forecasting and prediction dashboard
 
 ### Phase 4 — Forecasting and evaluation
