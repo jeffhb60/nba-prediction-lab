@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.6.0 — Controlled model lifecycle and administrator review
+
+### Phase 7 — Model lifecycle
+
+- Added read-only model inventory, checksum verification and readiness review.
+- Added explicitly authorized, chronological manual retraining with reproducible
+  plans, resource limits and immutable staged candidate registration.
+- Added paired retrospective and prospective evaluation, conservative eligibility
+  gates, manual local activation and rollback, and hash-chained audit events.
+- Added administrator-only dashboard inventory, comparison diagnostics and
+  activation history. Browser review remains read-only.
+- Protected the verified research environment by disabling root uv project
+  management; retained the historical dependency resolution.
+- Kept activation-event timestamping independent of modeling dependencies.
+- Integrated the released v0.5.0 automation and scheduler correction.
+
+### Validation and boundaries
+
+- Phase 7 pull request passed Python quality, Windows and Linux full offline
+  experiment suites, and GUI offline CI.
+- The v0.5.0 unattended execution was verified December 31, 2026: all 11 stages
+  completed, 496 games replayed, eight forecasts created and the GUI healthy.
+- No automatic training, activation, public deployment or immutable prediction
+  rewrites. Real activation requires eligible paired evidence and explicit
+  host-side authorization; schedule-only evidence cannot substitute for actual
+  tipoff verification.
+- The lockfile changes only the project version. Existing package pins and
+  original frozen model artifacts are not changed.
+
 ## 0.5.0 — Daily automation, monitoring and recovery
 
 ### Phase 6 — Operational automation
@@ -24,7 +53,7 @@
 
 - Offline operational, monitoring and GUI live-projection tests cover the
   workflow, recovery, timing and publication safeguards.
-- First unattended scheduled execution requires local acceptance before tagging.
+- First unattended scheduled execution accepted December 31, 2026.
 - No automatic retraining, promotion, provider retries or rewriting of immutable
   predictions. Retrospective and prospective evidence remain separate.
 - Existing model artifacts and dependency pins are unchanged. The root lockfile

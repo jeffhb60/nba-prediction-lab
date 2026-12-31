@@ -14,11 +14,11 @@
 | 4A | Advanced feature and model evaluation completed locally; retain Phase 3 reference |
 | 4B | Operational forecasting infrastructure implemented; scheduled-tipoff fallback implemented; live acceptance pending (v0.4.0 target) |
 | 5 | Authenticated dashboard, historical replay and separate performance cohorts (v0.4.0) |
-| 6 | Daily automation, GUI publication, scheduling, monitoring and recovery (v0.5.0; unattended acceptance pending local confirmation) |
+| 6 | Daily automation, GUI publication, scheduling, monitoring and recovery (v0.5.0; unattended acceptance verified December 31, 2026) |
 | 7A | [Read-only lifecycle inventory and review](development/PHASE_7A.md) |
 | 7B | [Controlled manual retraining and immutable staged versions](development/PHASE_7B.md) |
 | 7C | [Paired evidence, manual local activation and rollback](development/PHASE_7C.md) |
-| 7D | [Administrator lifecycle inventory, paired diagnostics and host review](development/PHASE_7D.md) |
+| 7D | [Administrator lifecycle inventory, paired diagnostics and host review](development/PHASE_7D.md) (v0.6.0) |
 | 8 | LLM-assisted analysis |
 | 9 | Production deployment and certification (v1.0.0) |
 | Later | New point-in-time data sources and evidence-driven scheduled retraining |

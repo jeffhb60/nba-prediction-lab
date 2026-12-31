@@ -85,6 +85,6 @@ consistency, and preservation during the transactional daily import. The
 browser cases exercise candidate cohorts, role selection, administrator and
 viewer screens with disposable test data only.
 
-The v0.5.0 unattended scheduled execution acceptance gate is still pending.
+The v0.5.0 unattended scheduled execution acceptance gate passed December 31, 2026.
 No dependency lock changes, automatic retraining, automatic promotion, new
 Hub requests, release or production deployment are part of this phase.

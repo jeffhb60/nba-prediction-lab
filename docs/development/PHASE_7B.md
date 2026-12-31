@@ -5,8 +5,8 @@
 The verified Phase 3.7 local candidate stays configured. This is a manual,
 offline candidate-building workflow, not a deployment or scheduled job. Do not
 run it concurrently with a manual environment update or checkout change.
-The v0.5.0 unattended Windows Task Scheduler acceptance gate remains pending
-until a real unattended execution has been observed and verified.
+The v0.5.0 unattended Windows Task Scheduler acceptance gate passed
+on December 31, 2026.
 
 From the repository root, using the existing locked research interpreter:
 
