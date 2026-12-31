@@ -1,5 +1,6 @@
 """Manual local activation and paired evidence. The frozen registry is never changed."""
 from contextlib import contextmanager, nullcontext
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 import math
@@ -379,7 +380,6 @@ def proposal(action, version=None, root=ROOT, thresholds=None):
 
 
 def apply(action, confirm, version=None, root=ROOT, thresholds=None):
-    from nba_prediction_lab.operational import contract as c
     lc.require(isinstance(confirm, str) and lc.HEX.fullmatch(confirm), "Exact plan ID required")
     # Daily already holds this lock over acquisition, inference and publishing.
     # Acquire in the same order; do not switch while a scheduled job is running.
@@ -396,7 +396,8 @@ def apply(action, confirm, version=None, root=ROOT, thresholds=None):
         event = dict(sequence=len(events)+1, previous_event=plan["previous_event"],
                      action=action, original=plan["original"],
                      **{"from":plan["from"], "to":plan["to"]},
-                     plan=plan, authorization=confirm, created_at_utc=c.stamp(c.now()),
+                     plan=plan, authorization=confirm,
+                     created_at_utc=datetime.now(timezone.utc).isoformat(timespec="microseconds"),
                      deployment_approved=False)
         folder = location(root) / "events"
         folder.mkdir(exist_ok=True)
