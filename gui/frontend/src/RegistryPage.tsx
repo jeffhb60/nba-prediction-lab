@@ -3,6 +3,7 @@ import type { Session, Snapshot } from "./contracts";
 import type { RegistryAction, RegistryReport } from "./analyticsContracts";
 import { api, ApiError } from "./api";
 import { useReport } from "./useReport";
+import { LifecyclePanel } from "./LifecyclePanel";
 import { ResearchEvidence } from "./ResearchPage";
 import { Empty, Tag } from "./components";
 
@@ -65,6 +66,7 @@ export function RegistryPage({
   if (snapshot.source === "live") return (
     <>
       <div className="page-heading"><div><h1>Model registry</h1><p>Read-only local candidate inventory</p></div><Tag tone="neutral">Not deployed</Tag></div>
+      {session.role==="admin"&&<LifecyclePanel onAuthLost={onAuthLost}/>}
       <ResearchEvidence onAuthLost={onAuthLost} registry />
     </>
   );

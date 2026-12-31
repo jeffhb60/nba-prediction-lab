@@ -18,7 +18,7 @@
 | 7A | [Read-only lifecycle inventory and review](development/PHASE_7A.md) |
 | 7B | [Controlled manual retraining and immutable staged versions](development/PHASE_7B.md) |
 | 7C | [Paired evidence, manual local activation and rollback](development/PHASE_7C.md) |
-| 7D | Authenticated GUI lifecycle management |
+| 7D | [Administrator lifecycle inventory, paired diagnostics and host review](development/PHASE_7D.md) |
 | 8 | LLM-assisted analysis |
 | 9 | Production deployment and certification (v1.0.0) |
 | Later | New point-in-time data sources and evidence-driven scheduled retraining |
