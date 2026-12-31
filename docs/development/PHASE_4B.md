@@ -78,7 +78,7 @@ reports and orchestration.
    minutes until scheduled tipoff. The scheduled start is a conservative proxy,
    not an observation of actual start. Never infer an actual time or forecast tomorrow
    with incomplete intervening history. Source snapshot age at write is at
-   most 15 minutes. Refresh the schedule after inference, ensure prior
+   most 24 hours. Refresh the schedule after inference, ensure prior
    inventory is unchanged and skip changed targets. Recheck current date,
    timestamp, approved local candidate hashes and tipoff inside the transaction.
    Opening-day empty history and unknown/special venue cases fail closed;
@@ -152,9 +152,10 @@ uv run --no-sync python operations.py check
 
 With an absent, stale or incompatible Hub schedule, check **must** report
 BLOCKED and return 1. A successful check reports missing actual-time coverage,
-snapshot time and the 15-minute lead. The schedule must still be at most 15
-minutes old at the write; the Hub refresh/sync must occur shortly before each
-forecast cycle. An hourly Lab loop alone will not refresh the upstream snapshot.
+snapshot time and the 15-minute lead. The schedule must be at most 24
+hours old at the write and cannot be future-dated. Keep the daily Hub refresh/sync
+and the post-inference schedule recheck. The 15-minute pregame cutoff is unchanged.
+A daily freshness window does not turn an earlier-date feature state into today's data.
 Do not increase provider request frequency merely to satisfy this requirement.
 The audit below independently checks completed history without a schedule or
 new prospective records.

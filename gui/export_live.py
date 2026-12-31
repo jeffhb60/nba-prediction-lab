@@ -265,7 +265,7 @@ def projection(root, clock=None, read_rows=parquet):
     now=clock or datetime.now(timezone.utc)
     receipt,predictions,events=read_ledger(root)
     observed=utc(receipt["schedule_observed_at"])
-    require(timedelta(0)<=now-observed<=timedelta(minutes=15),"Schedule stale or future-dated; run a fresh Phase 4 cycle")
+    require(timedelta(0)<=now-observed<=timedelta(hours=24),"Schedule stale or future-dated; run a fresh Phase 4 cycle")
     require(utc(receipt["capture_finished"])<=now,"Future capture")
     rows=normalized_schedule(read_rows(root/"objects"/(receipt["files"]["regular-schedule"]+".parquet")), receipt)
     selected={}

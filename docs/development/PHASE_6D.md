@@ -53,6 +53,14 @@ Include -At if you chose a time other than 09:00. Existing Phase 6C runs are
 not retroactively labeled as scheduled. The first actual scheduled
 execution remains an acceptance check.
 
+Each Hub child PowerShell invocation explicitly selects `RemoteSigned` for
+that process, matching the Hub managed task. This avoids dependence on an
+interactive PowerShell session's policy without changing CurrentUser or
+LocalMachine policy. Group Policy still takes precedence. If policy blocks
+the trusted local Hub script, stop and inspect the applicable policy rather
+than bypassing it. Confirm real scheduled execution separately from a manual
+run.
+
 ## Publication recovery
 
 After correcting the failure, a manual recovery can read the verified
@@ -67,7 +75,8 @@ without contacting NBA Data Hub or issuing new prospective predictions:
 Use full instead of current only when the full research export needs repair.
 Recovery will refuse an absent, blocked or previous-day latest cycle.
 Existing exporter freshness checks still apply (the live schedule snapshot
-must be no more than 15 minutes old). A later recovery may require a fresh
+must be no more than 24 hours old and cannot be future-dated). The 15-minute
+pregame cutoff stays unchanged. A later recovery may require a fresh
 normal daily run after checking provider and Hub health. Never clear a
 provider denial or loop retries. For a GUI-only failure after successful
 publication, starting the existing GUI container manually also preserves

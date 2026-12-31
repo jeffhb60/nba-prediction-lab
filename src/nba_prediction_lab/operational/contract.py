@@ -22,7 +22,7 @@ FIELDS = {
     "snapshot_at_utc": "text", "scope_complete": "bool",
 }
 STATUSES = {"scheduled", "in_progress", "final", "postponed", "cancelled"}
-MAX_AGE = timedelta(minutes=15)
+MAX_AGE = timedelta(hours=24)
 MIN_LEAD = timedelta(minutes=15)
 EASTERN = ZoneInfo("America/New_York")
 
