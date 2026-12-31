@@ -998,3 +998,12 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 - [`SeasonReplayTests::test_same_day_label_correction_cannot_change_slate_cache`](../../tests/operational/test_season_replay.py#L55) — same day label correction cannot change slate cache.
 - [`SeasonReplayTests::test_corrupt_cache_is_refused`](../../tests/operational/test_season_replay.py#L70) — corrupt cache is refused.
 - [`SeasonReplayTests::test_archived_snapshot_replay_does_not_write_ledger`](../../tests/operational/test_season_replay.py#L76) — archived snapshot replay does not write ledger.
+
+### Phase 6A daily automation
+
+- [`DailyTests::test_complete_year_boundary`](../../tests/operational/test_daily.py#L42) — complete year boundary.
+- [`DailyTests::test_stale_history_stops_before_cycle`](../../tests/operational/test_daily.py#L49) — stale history stops before cycle.
+- [`DailyTests::test_denial_stops_without_retry`](../../tests/operational/test_daily.py#L54) — denial stops without retry.
+- [`DailyTests::test_blocked_cycle_is_failure`](../../tests/operational/test_daily.py#L59) — blocked cycle is failure.
+- [`DailyTests::test_overlap_refused`](../../tests/operational/test_daily.py#L64) — overlap refused.
+- [`DailyTests::test_plan_and_opt_in`](../../tests/operational/test_daily.py#L69) — plan and opt in.
