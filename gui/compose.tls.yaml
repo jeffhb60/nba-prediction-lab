@@ -1,0 +1,13 @@
+services:
+  gui:
+    command: ["--container","--no-prompt","--tls-cert","/run/gui-tls/cert.pem","--tls-key","/run/gui-tls/key.pem"]
+    environment:
+      NBA_LAB_HEALTH_ORIGIN: https://localhost:8502
+      NBA_LAB_HEALTH_CA: /run/gui-tls/ca.pem
+    volumes:
+      - type: bind
+        source: "${GUI_TLS_DIR:?Set the existing private TLS directory}"
+        target: /run/gui-tls
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,0 +1,59 @@
+name: GUI offline checks
+on:
+  push:
+    paths: ["gui/**", ".github/workflows/gui-ci.yml"]
+  pull_request:
+    paths: ["gui/**", ".github/workflows/gui-ci.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: uv sync --project gui --locked --python 3.12
+      - run: uv run --project gui --locked python -m unittest discover -s gui/tests -v
+      - working-directory: gui/frontend
+        run: npm ci
+      - working-directory: gui/frontend
+        run: npm test
+      - working-directory: gui/frontend
+        run: npm run build
+      - if: runner.os == 'Linux'
+        working-directory: gui/frontend
+        run: npx playwright install --with-deps chromium
+      - if: runner.os == 'Windows'
+        working-directory: gui/frontend
+        run: npx playwright install chromium
+      - working-directory: gui/frontend
+        run: npm run test:e2e
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker compose -p gui-ci -f gui/compose.yaml config --quiet
+      - run: docker compose -p gui-ci -f gui/compose.yaml build
+      - name: Initialize disposable CI account
+        run: |
+          docker compose -p gui-ci -f gui/compose.yaml run --rm -T --entrypoint /app/gui/.venv/bin/python gui -c "from nba_lab_gui.state import StateStore, default_state_dir; s=StateStore(default_state_dir(),create=True); s.add('admin','admin','disposable-ci-account-only')"
+      - run: docker compose -p gui-ci -f gui/compose.yaml up -d --wait
+      - name: Verify local health and protected API
+        run: |
+          curl --fail --silent http://127.0.0.1:8502/healthz
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8502/api/v1/snapshot)" = 401
+      - if: always()
+        run: docker compose -p gui-ci -f gui/compose.yaml down -v

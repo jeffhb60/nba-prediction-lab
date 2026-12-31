@@ -1,0 +1,18 @@
+[project]
+name = "nba-lab-gui"
+version = "0.1.0"
+description = "Isolated local demo GUI for NBA Prediction Lab"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi==0.141.1", "uvicorn==0.52.1", "tzdata"]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.4",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["backend"]
