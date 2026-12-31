@@ -9,6 +9,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
+from daily_monitor import Journal, RECOVERY, monitor, parse_time, records
 
 ROOT = Path(__file__).resolve().parent
 STATE = Path.home() / ".nba-prediction-lab" / "daily"
@@ -44,17 +45,23 @@ def invoke(cmd, cwd, env):
     return json.loads(result.stdout)
 
 
-def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None, start_gui=False):
+def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None, start_gui=False, recovery=False, scheduled=False):
+    if recovery and (not publish or scheduled):
+        raise ValueError("Recovery requires publishing and is manual only")
     if start_gui and not publish:
         raise ValueError("GUI startup requires publishing")
     phase = "configuration"
     with exclusive(state):
-        report = {"status": "BLOCKED", "completed": []}
+        journal = Journal(state, scheduled=scheduled, recovery=recovery, publish=publish,
+                          start_gui=start_gui)
+        report = journal.data
         try:
-            ca = Path(json.loads(config.read_text(encoding="utf-8-sig"))["https_ca"])
-            if not ca.is_absolute() or not ca.is_file() or not (hub / "hub.ps1").is_file():
-                raise ValueError("Missing CA or Hub")
-            env = dict(os.environ, NBA_HUB_CA_FILE=str(ca))
+            env = dict(os.environ)
+            if not recovery:
+                ca = Path(json.loads(config.read_text(encoding="utf-8-sig"))["https_ca"])
+                if not ca.is_absolute() or not ca.is_file() or not (hub / "hub.ps1").is_file():
+                    raise ValueError("Missing CA or Hub")
+                env["NBA_HUB_CA_FILE"] = str(ca)
             for key in ("VIRTUAL_ENV", "PYTHONPATH", "UV_PROJECT_ENVIRONMENT"):
                 env.pop(key, None)
             ps = ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(hub / "hub.ps1")]
@@ -65,30 +72,44 @@ def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None, 
             def step(name, command, cwd, expected):
                 nonlocal phase
                 phase = name
+                journal.begin(name)
                 data = call(command, cwd, env)
                 if any(data.get(k) != v for k, v in expected.items()):
                     raise ValueError(name)
-                report["completed"].append(name)
+                journal.done(name)
                 return data
 
-            step("start", ps + ["start"], hub, {"gateway": "running", "database": "running"})
-            step("refresh", ps + ["refresh", "--execute"], hub,
-                 {"status": "COMPLETE", "action": "refresh", "season_start": 2026,
-                  "game_type": "regular_season", "steps": ["update", "schedule", "sync"]})
-            health = step("health", ps + ["health"], hub, {"status": "VERIFIED"})
-            phase = "published history"
-            dates = [r["through_date"] for r in health["published"]["progress"]
-                     if r["season"] == "2026-27" and r["game_type"] == "regular_season"]
-            report.update(expected_through=yesterday, published_dates=dates)
-            if dates != [yesterday]:
-                raise ValueError(phase)
-            step("check", lab + ["check"], ROOT,
-                 {"status": "SCHEDULE_CONTRACT_PRESENT", "season": "2026-27"})
-            cycle = step("cycle", lab + ["cycle", "--allow-local-candidate"], ROOT,
-                         {"status": "LOCAL_CANDIDATE_CYCLE", "performance_source_fresh": True,
-                          "deployment_approved": False, "cutoff": date.isoformat(), "season": "2026-27"})
+            if recovery:
+                phase = "recovery"
+                report["expected_through"] = yesterday
+                status = step("local status", lab + ["status"], ROOT, {})
+                cycle = status.get("last_cycle") or {}
+                phase = "recovery"
+                if (cycle.get("status") != "LOCAL_CANDIDATE_CYCLE"
+                        or cycle.get("performance_source_fresh") is not True
+                        or cycle.get("deployment_approved") is not False
+                        or cycle.get("cutoff") != date.isoformat()
+                        or cycle.get("season") != "2026-27"):
+                    raise ValueError("A verified current-day local cycle is required")
+            else:
+                step("start", ps + ["start"], hub, {"gateway": "running", "database": "running"})
+                step("refresh", ps + ["refresh", "--execute"], hub,
+                     {"status": "COMPLETE", "action": "refresh", "season_start": 2026,
+                      "game_type": "regular_season", "steps": ["update", "schedule", "sync"]})
+                health = step("health", ps + ["health"], hub, {"status": "VERIFIED"})
+                phase = "published history"
+                dates = [r["through_date"] for r in health["published"]["progress"]
+                         if r["season"] == "2026-27" and r["game_type"] == "regular_season"]
+                report.update(expected_through=yesterday, published_dates=dates)
+                if dates != [yesterday]:
+                    raise ValueError(phase)
+                step("check", lab + ["check"], ROOT,
+                     {"status": "SCHEDULE_CONTRACT_PRESENT", "season": "2026-27"})
+                cycle = step("cycle", lab + ["cycle", "--allow-local-candidate"], ROOT,
+                             {"status": "LOCAL_CANDIDATE_CYCLE", "performance_source_fresh": True,
+                              "deployment_approved": False, "cutoff": date.isoformat(), "season": "2026-27"})
             step("verify", lab + ["verify"], ROOT, {"status": "VERIFIED_LOCAL_LEDGER"})
-            report.update(forecasts_created=cycle["forecasts_created"], counts=cycle["performance"]["counts"],
+            report.update(forecasts_created=0 if recovery else cycle["forecasts_created"], counts=cycle["performance"]["counts"],
                           snapshot_id=cycle["snapshot_id"])
             if publish:
                 replay = step("replay", lab + ["replay-season"], ROOT,
@@ -130,6 +151,7 @@ def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None, 
                     step("publisher", compose + ["run", "--rm", "--no-deps", "publisher"], gui,
                          {"imported": len(files)})
                     report["imported"] = len(files)
+                    journal.publication()
                     if start_gui:
                         step("gui", compose + ["up", "--detach", "--no-build", "--no-recreate",
                                               "--pull", "never", "--wait", "--wait-timeout", "120",
@@ -137,11 +159,13 @@ def run(hub, state=STATE, config=CONFIG, call=invoke, today=None, publish=None, 
                         report["gui"] = {"status": "HEALTHY", "url": "http://127.0.0.1:8502"}
             report["status"] = "COMPLETE"
         except Exception as error:
-            report.update(failed_step=phase, error=type(error).__name__)
-        report["finished_utc"] = datetime.now(timezone.utc).isoformat()
-        tmp = state / "latest.tmp"
-        tmp.write_text(json.dumps(report, indent=2), encoding="utf-8")
-        tmp.replace(state / "latest.json")
+            report.update(status="BLOCKED", failed_step=phase, error=type(error).__name__,
+                          recovery_hint=RECOVERY.get(phase, "Inspect the failed stage before rerunning."))
+            if isinstance(error, subprocess.CalledProcessError):
+                report["child_exit_code"] = error.returncode
+            if report["steps"] and report["steps"][-1]["status"] == "RUNNING":
+                report["steps"][-1].update(status="BLOCKED", error=type(error).__name__)
+        journal.finish()
         return report
 
 
@@ -154,18 +178,53 @@ def main(argv=None):
                         help="Refresh live and replay projections, optionally including research history")
     parser.add_argument("--start-gui", action="store_true",
                         help="Start the existing live GUI after publishing and wait for health")
+    parser.add_argument("--recover", action="store_true",
+                        help="Re-export the verified current-day local cycle; no Hub requests")
+    parser.add_argument("--scheduled", action="store_true", help="Mark Task Scheduler invocation")
+    parser.add_argument("--status", action="store_true", help="Read-only local run and schedule health")
+    parser.add_argument("--history", type=int, metavar="N", help="Show the latest N local reports")
+    parser.add_argument("--at", default="09:00", help="Expected scheduled local time, HH:MM")
     args = parser.parse_args(argv)
+    if args.status or args.history is not None:
+        if (args.execute or args.recover or args.scheduled or args.publish or args.start_gui
+                or (args.status and args.history is not None)):
+            parser.error("Status and history are read-only modes")
+        if args.history is not None:
+            if not 1 <= args.history <= 100:
+                parser.error("--history must be between 1 and 100")
+            from itertools import islice
+            print(json.dumps(list(islice(records(STATE), args.history)), indent=2))
+            return 0
+        try:
+            parse_time(args.at)
+        except ValueError:
+            parser.error("--at requires HH:MM")
+        locked = False
+        # Probe only an existing lock file; a never-run status must not create state.
+        if (STATE / "daily.lock").exists():
+            try:
+                with exclusive(STATE):
+                    pass
+            except OSError:
+                locked = True
+        print(json.dumps(monitor(STATE, at=args.at, locked=locked), indent=2))
+        return 0
+    if args.recover and (not args.publish or args.scheduled):
+        parser.error("--recover requires --publish and is manual only")
+    if args.scheduled and not args.execute:
+        parser.error("--scheduled requires --execute")
     if args.start_gui and not args.publish:
         parser.error("--start-gui requires --publish")
     if not args.execute:
-        print("PLAN: Hub start -> refresh -> health -> check -> local cycle -> verify"
+        print(("PLAN: local status -> verify (no Hub requests)" if args.recover else
+               "PLAN: Hub start -> refresh -> health -> check -> local cycle -> verify")
               + (f" -> replay -> export ({args.publish}) -> Docker publisher" if args.publish else "")
               + (" -> GUI startup and health" if args.start_gui else ""))
         return 0
     if not args.allow_local_candidate:
         parser.error("--execute requires --allow-local-candidate")
     try:
-        report = run(args.hub.resolve(), publish=args.publish, start_gui=args.start_gui)
+        report = run(args.hub.resolve(), publish=args.publish, start_gui=args.start_gui, recovery=args.recover, scheduled=args.scheduled)
     except OSError as error:
         report = {"status": "BLOCKED", "failed_step": "lock or report storage",
                   "error": type(error).__name__}

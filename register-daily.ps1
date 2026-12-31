@@ -19,7 +19,7 @@ if ($existing -and -not $Replace) {
 if ($existing -and $existing.State -eq 'Running') {
     throw 'Wait for the current daily task to finish before replacing it.'
 }
-$action = New-ScheduledTaskAction -Execute $python -WorkingDirectory $PSScriptRoot -Argument ('"{0}" --execute --allow-local-candidate --publish current --start-gui' -f $scriptPath)
+$action = New-ScheduledTaskAction -Execute $python -WorkingDirectory $PSScriptRoot -Argument ('"{0}" --execute --allow-local-candidate --publish current --start-gui --scheduled' -f $scriptPath)
 $time = [DateTime]::ParseExact($At, 'HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
 $trigger = New-ScheduledTaskTrigger -Daily -At $time
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited

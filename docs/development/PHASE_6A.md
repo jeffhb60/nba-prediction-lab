@@ -43,9 +43,8 @@ image and Docker Compose. The publisher targets nba-lab-live. Without
 leaving manual gui-live exports untouched. Avoid manually publishing those
 older exports over a newer daily run.
 
-A failed export stops before Docker. Docker replaces files individually, so a
-failed import can leave a partial update. Inspect latest.json and rerun after
-correcting the cause. A complete import receipt confirms the file count only.
+A failed export stops before Docker. Phase 6D adds batch validation and
+rollback protection for publisher failures. See [Phase 6D](PHASE_6D.md).
 Verify the dashboard in the running application separately.
 
 
@@ -64,7 +63,8 @@ if desired. The job does not start the Docker engine, install software,
 change credentials, or wake the laptop. The existing image and initialized
 live project are assumed. Open http://127.0.0.1:8502 after the health check.
 
-Use `.egister-daily.ps1 -AllowLocalCandidate -WhatIf` to preview the scheduled
+Use `.
+egister-daily.ps1 -AllowLocalCandidate -WhatIf` to preview the scheduled
 action. Remove -WhatIf to register it. The task uses current publishing and
 GUI startup at 09:00 local time by default. To choose another time, supply
 -At '10:00'. To update an existing task with this exact name, supply -Replace

@@ -1025,3 +1025,20 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 - [`DailyTests::test_import_failure_skips_gui`](../../tests/operational/test_daily.py#L167) — import failure skips gui.
 - [`DailyTests::test_gui_requires_publish`](../../tests/operational/test_daily.py#L172) — gui requires publish.
 - [`DailyTests::test_compose_wait_receipt`](../../tests/operational/test_daily.py#L180) — compose wait receipt.
+
+### Phase 6D monitoring and failure recovery
+
+- [`MonitorTests::test_history_retains_success_on_failure`](../../tests/operational/test_daily_monitor.py#L36) — history retains success on failure.
+- [`MonitorTests::test_healthy_scheduled_and_current_publication`](../../tests/operational/test_daily_monitor.py#L47) — healthy scheduled and current publication.
+- [`MonitorTests::test_manual_execution_does_not_certify_schedule`](../../tests/operational/test_daily_monitor.py#L50) — manual execution does not certify schedule.
+- [`MonitorTests::test_missed_schedule_and_stale_publication`](../../tests/operational/test_daily_monitor.py#L53) — missed schedule and stale publication.
+- [`MonitorTests::test_interrupted_vs_running`](../../tests/operational/test_daily_monitor.py#L62) — interrupted vs running.
+- [`MonitorTests::test_first_run_and_grace`](../../tests/operational/test_daily_monitor.py#L67) — first run and grace.
+- [`MonitorTests::test_read_only_missing_history`](../../tests/operational/test_daily_monitor.py#L71) — read only missing history.
+- [`RecoveryTests::test_recovery_no_provider_or_forecast_mutation`](../../tests/operational/test_daily_monitor.py#L118) — recovery no provider or forecast mutation.
+- [`RecoveryTests::test_recovery_requires_current_verified_cycle`](../../tests/operational/test_daily_monitor.py#L125) — recovery requires current verified cycle.
+- [`RecoveryTests::test_stale_export_never_publishes`](../../tests/operational/test_daily_monitor.py#L130) — stale export never publishes.
+- [`PublisherTests::test_invalid_batch_keeps_previous_files`](../../tests/operational/test_daily_monitor.py#L159) — invalid batch keeps previous files.
+- [`PublisherTests::test_replace_failure_rolls_back_and_new_files_removed`](../../tests/operational/test_daily_monitor.py#L166) — replace failure rolls back and new files removed.
+- [`PublisherTests::test_interrupted_batch_recovers_before_next_import`](../../tests/operational/test_daily_monitor.py#L178) — interrupted batch recovers before next import.
+- [`PublisherTests::test_current_import_preserves_other_seasons`](../../tests/operational/test_daily_monitor.py#L193) — current import preserves other seasons.
