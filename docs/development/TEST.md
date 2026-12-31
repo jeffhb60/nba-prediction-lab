@@ -998,3 +998,47 @@ Fixed UTC clock, synthetic Phase 3 history, mocked Hub/candidate, temporary priv
 - [`SeasonReplayTests::test_same_day_label_correction_cannot_change_slate_cache`](../../tests/operational/test_season_replay.py#L55) — same day label correction cannot change slate cache.
 - [`SeasonReplayTests::test_corrupt_cache_is_refused`](../../tests/operational/test_season_replay.py#L70) — corrupt cache is refused.
 - [`SeasonReplayTests::test_archived_snapshot_replay_does_not_write_ledger`](../../tests/operational/test_season_replay.py#L76) — archived snapshot replay does not write ledger.
+
+### Phase 6A daily automation
+
+- [`DailyTests::test_complete_year_boundary`](../../tests/operational/test_daily.py#L42) — complete year boundary.
+- [`DailyTests::test_stale_history_stops_before_cycle`](../../tests/operational/test_daily.py#L49) — stale history stops before cycle.
+- [`DailyTests::test_denial_stops_without_retry`](../../tests/operational/test_daily.py#L54) — denial stops without retry.
+- [`DailyTests::test_blocked_cycle_is_failure`](../../tests/operational/test_daily.py#L59) — blocked cycle is failure.
+- [`DailyTests::test_overlap_refused`](../../tests/operational/test_daily.py#L64) — overlap refused.
+- [`DailyTests::test_plan_and_opt_in`](../../tests/operational/test_daily.py#L69) — plan and opt in.
+
+### Phase 6B replay and publishing
+
+- [`DailyTests::test_current_publishes_two_documents`](../../tests/operational/test_daily.py#L118) — current publishes two documents.
+- [`DailyTests::test_full_includes_history`](../../tests/operational/test_daily.py#L124) — full includes history.
+- [`DailyTests::test_incomplete_replay_blocks_export`](../../tests/operational/test_daily.py#L127) — incomplete replay blocks export.
+- [`DailyTests::test_wrong_replay_blocks_live`](../../tests/operational/test_daily.py#L131) — wrong replay blocks live.
+- [`DailyTests::test_failed_live_skips_docker`](../../tests/operational/test_daily.py#L135) — failed live skips docker.
+- [`DailyTests::test_partial_import_is_failure`](../../tests/operational/test_daily.py#L142) — partial import is failure.
+- [`DailyTests::test_docker_receipt_parser`](../../tests/operational/test_daily.py#L145) — docker receipt parser.
+
+### Phase 6C GUI startup
+
+- [`DailyTests::test_gui_starts_after_publisher`](../../tests/operational/test_daily.py#L153) — gui starts after publisher.
+- [`DailyTests::test_gui_failure_preserves_completed_import`](../../tests/operational/test_daily.py#L160) — gui failure preserves completed import.
+- [`DailyTests::test_import_failure_skips_gui`](../../tests/operational/test_daily.py#L167) — import failure skips gui.
+- [`DailyTests::test_gui_requires_publish`](../../tests/operational/test_daily.py#L172) — gui requires publish.
+- [`DailyTests::test_compose_wait_receipt`](../../tests/operational/test_daily.py#L180) — compose wait receipt.
+
+### Phase 6D monitoring and failure recovery
+
+- [`MonitorTests::test_history_retains_success_on_failure`](../../tests/operational/test_daily_monitor.py#L36) — history retains success on failure.
+- [`MonitorTests::test_healthy_scheduled_and_current_publication`](../../tests/operational/test_daily_monitor.py#L47) — healthy scheduled and current publication.
+- [`MonitorTests::test_manual_execution_does_not_certify_schedule`](../../tests/operational/test_daily_monitor.py#L50) — manual execution does not certify schedule.
+- [`MonitorTests::test_missed_schedule_and_stale_publication`](../../tests/operational/test_daily_monitor.py#L53) — missed schedule and stale publication.
+- [`MonitorTests::test_interrupted_vs_running`](../../tests/operational/test_daily_monitor.py#L62) — interrupted vs running.
+- [`MonitorTests::test_first_run_and_grace`](../../tests/operational/test_daily_monitor.py#L67) — first run and grace.
+- [`MonitorTests::test_read_only_missing_history`](../../tests/operational/test_daily_monitor.py#L71) — read only missing history.
+- [`RecoveryTests::test_recovery_no_provider_or_forecast_mutation`](../../tests/operational/test_daily_monitor.py#L118) — recovery no provider or forecast mutation.
+- [`RecoveryTests::test_recovery_requires_current_verified_cycle`](../../tests/operational/test_daily_monitor.py#L125) — recovery requires current verified cycle.
+- [`RecoveryTests::test_stale_export_never_publishes`](../../tests/operational/test_daily_monitor.py#L130) — stale export never publishes.
+- [`PublisherTests::test_invalid_batch_keeps_previous_files`](../../tests/operational/test_daily_monitor.py#L159) — invalid batch keeps previous files.
+- [`PublisherTests::test_replace_failure_rolls_back_and_new_files_removed`](../../tests/operational/test_daily_monitor.py#L166) — replace failure rolls back and new files removed.
+- [`PublisherTests::test_interrupted_batch_recovers_before_next_import`](../../tests/operational/test_daily_monitor.py#L178) — interrupted batch recovers before next import.
+- [`PublisherTests::test_current_import_preserves_other_seasons`](../../tests/operational/test_daily_monitor.py#L193) — current import preserves other seasons.

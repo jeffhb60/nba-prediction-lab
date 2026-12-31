@@ -13,9 +13,15 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     network_mode: none
-    entrypoint: ["/app/gui/.venv/bin/python","-m","nba_lab_gui.import_projection"]
+    entrypoint: ["/app/gui/.venv/bin/python","/run/gui-publisher.py"]
     volumes:
       - gui-projections:/var/lib/nba-lab
+      - type: bind
+        source: ./backend/nba_lab_gui/import_projection.py
+        target: /run/gui-publisher.py
+        read_only: true
+        bind:
+          create_host_path: false
       - type: bind
         source: "${GUI_PROJECTION_DIR:?Set the exported projection directory}"
         target: /run/gui-import
