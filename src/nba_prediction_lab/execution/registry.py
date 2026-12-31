@@ -118,6 +118,14 @@ REGISTRY = {n.number: n for n in (
     N(39, "current_season_drift", "monitoring", (38,), MON+HOLD+REPLAY+EVAL+MARGIN+
       report("37_current_season_replay.json")+report("38_current_season_evaluation.json")+
       ("results/current-season/2026-27",), report("39_current_season_drift.json"), BOOST, holdout=True),
+    N(40, "advanced_feature_audit", "phase4a", (5,), D+("data/integrity-v1",),
+      ("data/phase4a-v1",), ML),
+    N(41, "advanced_feature_study", "phase4a", (28,40),
+      R+("data/integrity-v1","data/phase4a-v1")+S,
+      ("artifacts/phase4a-v1/components","artifacts/phase4a-v1/experiments.json"), BOOST, True),
+    N(42, "advanced_model_review", "phase4a", (41,),
+      R+("data/integrity-v1","data/phase4a-v1","artifacts/phase4a-v1/components","artifacts/phase4a-v1/experiments.json")+S,
+      ("artifacts/phase4a-v1/review",), BOOST, True),
 )}
 GROUPS = tuple(dict.fromkeys(n.group for n in REGISTRY.values()))
 
@@ -147,7 +155,7 @@ def validate_registry(root=ROOT):
     catalog = {n.path for n in REGISTRY.values()}
     actual = {p.relative_to(root).as_posix() for p in (root/"notebooks").rglob("*.ipynb")
               if ".ipynb_checkpoints" not in p.parts}
-    if catalog != actual or set(REGISTRY) != set(range(40)):
+    if catalog != actual or set(REGISTRY) != set(range(43)):
         raise ValueError(f"Catalog mismatch: missing={catalog-actual}; unregistered={actual-catalog}")
     for n in REGISTRY.values():
         if any(d not in REGISTRY or d >= n.number for d in n.dependencies):

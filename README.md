@@ -37,7 +37,7 @@ are never implicitly authorized. Do not rerun holdout for release acceptance.
 | --- | --- |
 | 2006–07 to 2024–25 | Development, 22,808 games; walk-forward validation |
 | 2025–26 | Frozen independent holdout, 1,230 games |
-| 2026–27 | Retrospective monitoring, not prospective forecasts |
+| 2026–27 | Retrospective monitoring; prospective operation gated on Hub schedule certification |
 
 The holdout passed home-win and total checks, but margin remains conditional
 and the overall status is INVESTIGATE. The current-season review also remains
@@ -50,7 +50,7 @@ generated reports and credentials never belong in Git or container images.
 - [Architecture and data flow](docs/architecture/overview.md)
 - [Installation and quick start](docs/development/installation.md)
 - [Runner reference](docs/operations/runner.md)
-- [40-notebook catalog (00–39)](docs/research/notebooks.md)
+- [43-notebook catalog (00–42)](docs/research/notebooks.md)
 - [Data and independent feature audit](docs/data/overview.md)
 - [Model catalog and methodology](docs/models/catalog.md)
 - [Testing: every test and fixture](docs/development/TEST.md)
@@ -59,7 +59,21 @@ generated reports and credentials never belong in Git or container images.
 - [Production readiness](docs/operations/production.md)
 - [Retrospective monitoring](docs/operations/monitoring.md)
 - [Troubleshooting](docs/operations/troubleshooting.md)
+- [Phase 4A implementation and local acceptance](docs/development/PHASE_4A.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Release certification](docs/development/PHASE_3_9C.md)
 
 See [CHANGELOG](CHANGELOG.md) and [LICENSE](LICENSE).
+
+## Operational forecasting (Phase 4B)
+
+See [Phase 4B](docs/development/PHASE_4B.md) for the separate local CLI,
+private immutable prediction ledger, automated reconciliation and performance
+reporting. Hub v1.1+ provides schedules. Forecasts use a 15-minute scheduled-tipoff
+cutoff and report schedule-only results separately from actual-verified results.
+Live acceptance remains pending. No model is promoted or retrained.
+
+```powershell
+uv run --no-sync python operations.py --help
+uv run --no-sync python runner.py tests run --group operational
+```

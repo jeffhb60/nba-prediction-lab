@@ -1,7 +1,7 @@
 # Complete notebook catalog
 
 The Python [registry](../../src/nba_prediction_lab/execution/registry.py) is authoritative.
-All 40 source notebooks (00–39) are listed. Dependencies are earlier evidence, not automatic executions.
+All 43 source notebooks (00–42) are listed. Dependencies are earlier evidence, not automatic executions.
 All runs also require nbformat and IPython; every rendered notebook and receipt is saved under workspace.
 Train = --allow-training; Holdout = --confirm-holdout 2025-26; neither is granted by a dry run.
 
@@ -464,3 +464,38 @@ This notebook applies the unchanged holdout acceptance limits and deterioration 
 - Required outputs: `results/local/39_current_season_drift.json`
 - Libraries: `pandas`, `numpy`, `pyarrow`, `sklearn`, `joblib`, `xgboost`, `lightgbm`, `catboost`
 - Permissions: Holdout
+
+## Phase 4A — Advanced modeling
+
+### 40 — [Advanced Feature Audit](../../notebooks/phase4a/40_advanced_feature_audit.ipynb)
+
+Independent prior-date feature construction and Hub rate/prefix-audit checks on frozen development inputs.
+
+- Evidence notebooks: 05
+- Prerequisites: `data/development-v1`, `data/integrity-report.json`, `data/hub-v1`, `data/integrity-v1`
+- Optional inputs: —
+- Required outputs: `data/phase4a-v1`
+- Libraries: `pandas`, `numpy`, `pyarrow`, `sklearn`, `joblib`
+- Permissions: None
+
+### 41 — [Advanced Feature Study](../../notebooks/phase4a/41_advanced_feature_study.ipynb)
+
+Matched ablations and training-window sensitivity using original fold-specific configurations. Stores separate development candidates.
+
+- Evidence notebooks: 28, 40
+- Prerequisites: `data/development-v1`, `data/integrity-report.json`, `data/hub-v1`, `artifacts/runs`, `artifacts/registry.json`, `results/local/model_results.json`, `data/integrity-v1`, `data/phase4a-v1`, `results/local/28_selection.json`
+- Optional inputs: —
+- Required outputs: `artifacts/phase4a-v1/components`, `artifacts/phase4a-v1/experiments.json`
+- Libraries: `pandas`, `numpy`, `pyarrow`, `sklearn`, `joblib`, `xgboost`, `lightgbm`, `catboost`
+- Permissions: Train
+
+### 42 — [Advanced Model Review](../../notebooks/phase4a/42_advanced_model_review.ipynb)
+
+Chronological blending, calibration, intervals and descriptive paired comparisons. No deployment approval.
+
+- Evidence notebooks: 41
+- Prerequisites: `data/development-v1`, `data/integrity-report.json`, `data/hub-v1`, `artifacts/runs`, `artifacts/registry.json`, `results/local/model_results.json`, `data/integrity-v1`, `data/phase4a-v1`, `artifacts/phase4a-v1/components`, `artifacts/phase4a-v1/experiments.json`, `results/local/28_selection.json`
+- Optional inputs: —
+- Required outputs: `artifacts/phase4a-v1/review`
+- Libraries: `pandas`, `numpy`, `pyarrow`, `sklearn`, `joblib`, `xgboost`, `lightgbm`, `catboost`
+- Permissions: Train
