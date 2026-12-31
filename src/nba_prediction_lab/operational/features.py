@@ -150,5 +150,19 @@ def prepare(raw, cutoff, package, schedule):
     x, y, prior, audit, g, boxes, players = audited(raw, cutoff, package["features"], schedule)
     history, league = histories(g, boxes, players)
     state = deepcopy(package["state"])
-    current.prod.cold.replay(prior, y, state)
+    if "original_state" in package:
+        # Reconstruct the included prefix from the independently audited history.
+        # Refuse corrected training-era outcomes rather than double-counting.
+        included = prior.index[prior.game_date.dt.strftime("%Y-%m-%d") <= state.ratings.through]
+        rebuilt = deepcopy(package["original_state"])
+        if not len(included):
+            raise c.Blocked("Missing candidate training history")
+        current.prod.cold.replay(prior.loc[included], y.loc[included], rebuilt)
+        if rebuilt != state:
+            raise c.Blocked("Candidate training history differs from audited prefix")
+        remaining = prior.index[~prior.index.isin(included)]
+        if len(remaining):
+            current.prod.cold.replay(prior.loc[remaining], y.loc[remaining], state)
+    else:
+        current.prod.cold.replay(prior, y, state)
     return dict(package, state=state), history, league, audit

@@ -394,7 +394,7 @@ function App() {
               )}
               {page === "historical" && <HistoricalPage onAuthLost={forget} />}
               {page === "performance" && (
-                <PerformancePage snapshot={snapshot} onAuthLost={forget} />
+                <PerformancePage snapshot={snapshot} onAuthLost={forget} admin={session.role==="admin"} />
               )}
               {page === "registry" && (
                 <RegistryPage

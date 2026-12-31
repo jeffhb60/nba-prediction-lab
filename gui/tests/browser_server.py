@@ -41,6 +41,9 @@ if __name__ == "__main__":
                         dict(id="nba:game:0022600099",date="2026-12-20",home=side(other),away=side(final["away_team_id"]),
                              home_score=110,away_score=100,replay=dict(champion_home_win=.7,champion_margin=5,champion_total=211))])
         export.publish(fixture.dest.parent/"season-2026-27.json",doc)
+        from datetime import datetime, timezone
+        from test_lifecycle_review import document
+        export.publish(fixture.dest.parent/"lifecycle.json",document(datetime.now(timezone.utc)))
     else:
         provider=UnavailableLiveProvider(day) if scenario=="live" else SyntheticProvider(day,scenario=scenario)
     with TemporaryDirectory() as directory:

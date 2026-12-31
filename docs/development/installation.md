@@ -7,15 +7,18 @@ private Data Hub, and is needed only for explicit acquisition or the optional
 live integration check. Linux CI runs synthetic tests, not production refit.
 
 **Existing verified environment:** keep the original interpreter and package
-versions. The lightweight uv.lock is not the frozen ML environment. Do not
-run plain uv sync over it; do not reinstall model dependencies merely because
-the lab package version changes. Verify with the original artifacts.
+versions. The lightweight uv.lock is retained as a historical receipt, not the frozen ML environment.
+The root project is now unmanaged: uv sync and uv lock are refused, and uv run cannot
+automatically replace the research dependencies. Use the existing interpreter directly.
+Do not reinstall model dependencies merely because the lab package version changes.
+Verify with the original artifacts. The separate GUI project is unchanged.
 
 **New environment only:**
 
 ```powershell
-uv sync --locked --python 3.12
-uv pip install -r requirements-full.txt
+uv venv --python 3.12
+uv pip install -r requirements-full.txt "pandas-stubs~=2.2.3"
+uv pip check
 uv run --no-sync python runner.py tests run --all
 uv run --no-sync python runner.py notebooks list
 ```

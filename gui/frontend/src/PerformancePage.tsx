@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Snapshot } from "./contracts";
 import type { Metrics, PerformanceReport, Timing } from "./analyticsContracts";
 import { useReport } from "./useReport";
+import { LifecyclePanel } from "./LifecyclePanel";
 import { ResearchEvidence } from "./ResearchPage";
 import { Empty } from "./components";
 import { AnalyticsChart } from "./AnalyticsChart";
@@ -294,10 +295,11 @@ function ProspectivePage({
   );
 }
 
-export function PerformancePage(props:{snapshot:Snapshot;onAuthLost:()=>void}){
+export function PerformancePage(props:{snapshot:Snapshot;onAuthLost:()=>void;admin?:boolean}){
   const [mode,setMode]=useState("research");
   if(props.snapshot.source!=="live")return <ProspectivePage {...props}/>;
   return <><div className="filter-bar"><button className={mode==="research"?"primary":"secondary"} onClick={()=>setMode("research")}>Historical and research</button>
-  <button className={mode==="live"?"primary":"secondary"} onClick={()=>setMode("live")}>Prospective performance</button></div>
-  {mode==="research"?<><div className="page-heading"><h1>Model diagnostics</h1></div><ResearchEvidence onAuthLost={props.onAuthLost}/></>:<ProspectivePage {...props}/>}</>;
+  <button className={mode==="live"?"primary":"secondary"} onClick={()=>setMode("live")}>Prospective performance</button>
+  {props.admin&&<button className={mode==="paired"?"primary":"secondary"} onClick={()=>setMode("paired")}>Candidate comparison</button>}</div>
+  {mode==="research"?<><div className="page-heading"><h1>Model diagnostics</h1></div><ResearchEvidence onAuthLost={props.onAuthLost}/></>:mode==="paired"&&props.admin?<><div className="page-heading"><h1>Model diagnostics</h1></div><LifecyclePanel onAuthLost={props.onAuthLost} diagnostics/></>:<ProspectivePage {...props}/>}</>;
 }

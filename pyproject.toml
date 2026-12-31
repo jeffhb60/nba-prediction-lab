@@ -27,3 +27,7 @@ markers = [
     "live: explicit authenticated local Data Hub integration",
     "computational: explicit expensive real-data rebuild",
 ]
+
+# Historical modeling dependencies are installed explicitly, never by project sync.
+[tool.uv]
+managed = false

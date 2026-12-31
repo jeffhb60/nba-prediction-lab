@@ -139,6 +139,15 @@ def create_app(provider: DataProvider, accounts: list[Account], *, port: int = 8
         except RegistryConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    @app.get("/api/v1/admin/lifecycle")
+    def lifecycle_report(account: Account = Depends(current)):
+        if account.role != "admin":
+            raise HTTPException(status_code=403, detail="Administrator required")
+        if provider.snapshot().source != "live":
+            return {"available": False, "stale": True}
+        from .lifecycle_review import report
+        return report(archive.directory / "lifecycle.json")
+
     @app.get("/api/v1/research")
     def research_report(_: Account = Depends(current)):
         if provider.snapshot().source != "live":

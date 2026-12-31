@@ -8,7 +8,7 @@ import tempfile
 from uuid import uuid4
 from nba_lab_gui.research import read_document, SEASONS, MAX_BYTES
 
-NAMES = ("snapshot.json", "research.json", *(f"season-{s}.json" for s in SEASONS))
+NAMES = ("snapshot.json", "research.json", "lifecycle.json", *(f"season-{s}.json" for s in SEASONS))
 TRANSACTION = ".projection-transaction"
 
 
@@ -85,7 +85,12 @@ def import_batch(source, destination, replace=os.replace):
                     continue
                 staged = work / "new" / name
                 copy_private(path, staged)
-                if read_document(staged) is None:
+                document = read_document(staged)
+                if name == "lifecycle.json":
+                    from nba_lab_gui.lifecycle_review import validate
+                    if validate(document) is None:
+                        raise ValueError("Invalid lifecycle review")
+                if document is None:
                     raise ValueError("Invalid projection: " + name)
                 target = destination / name
                 existed = target.exists() or target.is_symlink()
