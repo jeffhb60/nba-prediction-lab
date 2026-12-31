@@ -28,7 +28,7 @@ export function DailyResults({records,showSummary=true}:{records: DailyRecord[];
       <div><small>Mean absolute error</small><strong>{num(summary.mae)}</strong><span>Points · bias {num(summary.bias,true)}</span></div>
     </div>}
     <div className="table-scroll daily-scroll"><table className="daily-table">
-      <thead><tr><th>Date / model evidence</th><th>Scored / games</th><th>Correct</th><th>Incorrect</th><th>Avg. predicted MOV</th><th>Avg. actual MOV</th><th>MOV MAE</th><th>MOV bias</th></tr></thead>
+      <thead><tr><th>Date / model evidence</th><th>Scored / games</th><th>Correct</th><th>Incorrect</th><th>Avg. predicted MOV</th><th>Avg. actual MOV</th><th>MOV MAE</th><th>MOV bias</th><th>Total MAE</th></tr></thead>
       <tbody>{rows.slice(current*20,(current+1)*20).map(r=><DailyGroup key={key(r)} row={r} expanded={selected===key(r)} toggle={()=>setSelected(selected===key(r)?"":key(r))}/>)}</tbody>
     </table></div>
     <div className="pager daily-pager"><span>Daily page {current+1} of {pages}</span><button className="secondary" disabled={!current} onClick={()=>{setPage(current-1);setSelected("")}}>Previous days page</button><button className="secondary" disabled={current+1===pages} onClick={()=>{setPage(current+1);setSelected("")}}>Next days page</button></div>
@@ -40,8 +40,8 @@ function DailyGroup({row:r,expanded,toggle}:{row:ReturnType<typeof dailyRows>[nu
     <td>{r.classified} / {r.games.length}<small>{r.margins} MOV pairs</small></td>
     <td><strong className="result-good">{pct(r.accuracy)}</strong><small>{r.correct} correct</small>{r.accuracy!==null&&<div className="accuracy-track" aria-hidden="true"><span style={{width:pct(r.accuracy)}}/></div>}</td>
     <td><strong className="result-bad">{pct(r.wrong)}</strong><small>{r.incorrect} incorrect</small></td>
-    <td>{num(r.predicted,true)}</td><td>{num(r.actual,true)}</td><td>{num(r.mae)}</td><td>{num(r.bias,true)}</td>
-  </tr>{expanded&&<tr className="daily-expanded"><td colSpan={8}><table className="daily-detail"><thead><tr><th>Game</th><th>Final (away–home)</th><th>Predicted winner</th><th>Result</th><th>Predicted MOV</th><th>Actual MOV</th><th>Absolute error</th></tr></thead><tbody>{r.games.map(g=>{
+    <td>{num(r.predicted,true)}</td><td>{num(r.actual,true)}</td><td>{num(r.mae)}</td><td>{num(r.bias,true)}</td><td>{num(r.totalMAE)}<small>{r.totals} pairs</small></td>
+  </tr>{expanded&&<tr className="daily-expanded"><td colSpan={9}><table className="daily-detail"><thead><tr><th>Game</th><th>Final (away–home)</th><th>Predicted winner</th><th>Result</th><th>Predicted MOV</th><th>Actual MOV</th><th>Absolute error</th></tr></thead><tbody>{r.games.map(g=>{
     const result=winnerResult(g), error=marginError(g);
     return <tr key={g.id}><th>{g.away} @ {g.home}</th><td>{g.away_score===null||g.home_score===null?"—":g.away_score+"–"+g.home_score}</td><td>{result===null?"—":g.probability!>=.5?g.home:g.away}</td><td className={result===null?"muted":result?"result-good":"result-bad"}>{result===null?"Not scored":result?"Correct":"Incorrect"}</td><td>{num(g.margin,true)}</td><td>{num(actualMargin(g),true)}</td><td>{num(error===null?null:Math.abs(error))}</td></tr>
   })}</tbody></table></td></tr>}</>;

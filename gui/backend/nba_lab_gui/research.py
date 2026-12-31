@@ -97,5 +97,8 @@ class ResearchArchive:
             estimates = g.get(scope) or {}
             records.append(dict(id=g["id"], date=g["date"], home=home, away=away,
                 home_score=g["home_score"], away_score=g["away_score"],
-                probability=estimates.get(role+"_home_win"), margin=estimates.get(role+"_margin")))
-        return dict(season=season, scope=scope, records=records, replay_through=value.get("replay_through"))
+                probability=estimates.get(role+"_home_win"), margin=estimates.get(role+"_margin"),
+                predicted_total=estimates.get(role+"_total")))
+        return dict(season=season, scope=scope, records=records,
+                    **{k:value.get(k) for k in ("replay_through","replay_version","replay_protocol",
+                                                "replay_coverage","replay_cutoff","replay_run_id")})

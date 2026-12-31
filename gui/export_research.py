@@ -296,10 +296,14 @@ def season_data(root,season,evidence=None):
     return dict(contract="historical-v1",season=season,games=out,coverage=coverage,backtest_models=backtest_models)
 
 
-def current_replay(root):
+def current_replay(root, *, require_phase5j=False):
     """Display existing Phase 3.8 evidence only, never issue or backfill the ledger."""
     import pandas as pd
-    path=root/"results/local/37_current_season_replay.json"
+    path=root/"results/local/phase5j_season_replay.json"
+    phase5j=path.is_file()
+    if not phase5j:
+        require(not require_phase5j, "Run operations.py replay-season on the Phase 4 branch first")
+        path=root/"results/local/37_current_season_replay.json"
     if not path.is_file():
         return None
     r=read(path)
@@ -316,6 +320,28 @@ def current_replay(root):
     x=pd.read_parquet(folder/"predictors.parquet")
     require(f.index.is_unique and f.index.equals(x.index) and len(f)==r["games"]
             and f.season.eq("2026-27").all() and f.prediction_type.eq("retrospective").all(),"Replay identity mismatch")
+    if phase5j:
+        context=r["context"]
+        require(context["protocol"]=="phase5j-prior-date-v1","Unknown season replay protocol")
+        version=context["version"]
+        require(re.fullmatch(r"season-2025-26-[0-9a-f]{16}",version),"Invalid replay candidate")
+        store=root/"artifacts/production"
+        entry=read(store/"registry.json")["candidates"][version]
+        require(entry["status"]=="verified_offline" and entry["manifest_sha256"]==context["manifest_sha256"],
+                "Replay candidate registration differs")
+        manifest=read(checked(store/version/"manifest.json",context["manifest_sha256"]))
+        require(manifest["version"]==version and manifest["model_sha256"]==context["model_sha256"]
+                and manifest["decision"]["deployment_approved"] is False
+                and list(x)==manifest["features"],"Replay model lineage differs")
+        checked(store/version/"model.joblib",context["model_sha256"])
+        source=context["source"]
+        coverage=r["coverage"]
+        require(coverage["eligible"]==coverage["replayed"]==len(f)>0
+                and f.game_date.min().strftime("%Y-%m-%d")==r["first_date"]
+                and f.game_date.max().strftime("%Y-%m-%d")==r["last_date"]
+                and r["last_date"]<source["before_date"]
+                and re.fullmatch(r"[0-9a-f]{64}",source["snapshot_id"]),
+                "Replay coverage or cutoff mismatch")
     games=[]
     for gid,row in f.iterrows():
         h,a=row.home_team_id,row.away_team_id
@@ -334,14 +360,26 @@ def current_replay(root):
         add_predictors(g,x)
         games.append(g)
     return dict(contract="historical-v1",season="2026-27",games=games,coverage=feature_coverage(x),
-                replay_version=r["context"]["version"],replay_through=r["last_date"])
+                replay_version=r["context"]["version"],replay_through=r["last_date"],
+                replay_protocol=r["context"].get("protocol","legacy"),
+                replay_coverage=r.get("coverage") if phase5j else None,
+                replay_cutoff=r["context"]["source"]["before_date"] if phase5j else None,
+                replay_run_id=key)
 
 
 def main():
     p=ArgumentParser(description=__doc__)
     p.add_argument("--root",type=Path,default=ROOT)
     p.add_argument("--destination",type=Path,default=DEFAULT.parent)
+    p.add_argument("--season-replay-only",action="store_true",
+                   help="Publish only the verified Phase 5J current-season archive")
     args=p.parse_args()
+    if args.season_replay_only:
+        value=current_replay(args.root,require_phase5j=True)
+        publish(args.destination/"season-2026-27.json",value)
+        print(json.dumps(dict(status="PUBLISHED_SEASON_REPLAY",games=len(value["games"]),
+                              replay_through=value["replay_through"],run_id=value["replay_run_id"])))
+        return
     report=research(args.root)
     publish(args.destination/"research.json",report)
     found=[]

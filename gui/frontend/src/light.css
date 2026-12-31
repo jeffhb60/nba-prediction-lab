@@ -20,3 +20,27 @@ details.evidence-row[open]{padding:12px}
 details.evidence-row {margin:5px 0}
 .daily-kpis strong,.day-summary-metrics strong {font-variant-numeric:tabular-nums}
 @media(max-width:600px){.game-list button{grid-template-columns:1fr 1fr}.trend{padding:8px}.filter-bar label{flex:1 1 140px}}
+
+/* Phase 5J performance and diagnostics: readable at desktop and mobile widths. */
+.replay-meta {display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:12px 0;padding:14px 18px}
+.replay-meta small {color:var(--muted);overflow-wrap:anywhere}
+.trend-legend {display:flex;flex-wrap:wrap;gap:10px 24px;margin:12px 0 16px}
+.trend-legend>div {display:grid;grid-template-columns:auto auto;gap:3px 8px;align-items:baseline;font-size:13px}
+.trend-legend>div>span {font-size:18px}
+.trend-legend strong {font-size:17px;font-variant-numeric:tabular-nums}
+.trend-legend small {color:var(--muted);font-size:11px}
+.daily-kpis strong span {font-size:inherit;color:inherit}
+.daily-kpis strong .result-good {color:var(--good)}
+.daily-kpis strong .result-bad {color:var(--bad)}
+.diagnostic-runs {display:grid;gap:8px}
+details.diagnostic-run,details.diagnostic-run[open] {padding:0;overflow:hidden;margin:0}
+.diagnostic-run>summary {display:grid;grid-template-columns:minmax(170px,1fr) minmax(0,2fr);gap:18px;align-items:center;padding:14px 16px}
+.diagnostic-run-name {display:grid;gap:4px;overflow-wrap:anywhere}
+.diagnostic-run-name small,.diagnostic-run-metrics small {color:var(--muted);font-weight:400;font-size:12px;text-transform:capitalize}
+.diagnostic-run-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
+.diagnostic-run-metrics>div {display:grid;gap:2px;min-width:0}
+.diagnostic-run-metrics b {font-size:17px;font-variant-numeric:tabular-nums}
+.diagnostic-run-details {border-top:1px solid var(--line);padding:12px 16px;overflow-wrap:anywhere}
+.metric-table .metric-group th {background:var(--raised);text-align:left;font-size:12px;letter-spacing:.02em;color:var(--muted)}
+.diagnostic-kpis b {font-variant-numeric:tabular-nums}
+@media(max-width:700px){.diagnostic-run>summary{grid-template-columns:1fr;gap:8px}.replay-meta{align-items:flex-start;flex-direction:column}.trend-legend{gap:8px 12px}}

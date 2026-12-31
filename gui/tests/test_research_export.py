@@ -161,3 +161,61 @@ class ResearchExportTests(unittest.TestCase):
             (folder/"predictions.parquet").write_bytes(b"tampered")
             with self.assertRaisesRegex(ValueError,"checksum"):
                 e.current_replay(root)
+
+    def test_phase5j_preferred_receipt_checks_frozen_candidate_and_coverage(self):
+        import pandas as pd
+        from hashlib import sha256
+        gui=Path(__file__).resolve().parents[1]
+        sys.path.insert(0,str(gui))
+        try:
+            import export_research as e
+        finally:
+            sys.path.remove(str(gui))
+        with TemporaryDirectory() as temp:
+            root=Path(temp)
+            version="season-2025-26-"+"a"*16
+            store=root/"artifacts/production"
+            model=store/version
+            model.mkdir(parents=True)
+            (model/"model.joblib").write_bytes(b"never deserialized")
+            m=dict(version=version,model_sha256=e.file_hash(model/"model.joblib"),
+                   decision=dict(deployment_approved=False),features=["home_history_games"])
+            (model/"manifest.json").write_text(json.dumps(m))
+            manifest=e.file_hash(model/"manifest.json")
+            (store/"registry.json").write_text(json.dumps(dict(candidates={version:dict(status="verified_offline",manifest_sha256=manifest)})))
+            context=dict(protocol="phase5j-prior-date-v1",version=version,manifest_sha256=manifest,
+                         model_sha256=m["model_sha256"],source=dict(before_date="2026-12-29",snapshot_id="b"*64))
+            key=sha256(json.dumps(context,sort_keys=True,allow_nan=False).encode()).hexdigest()[:24]
+            folder=root/"results/current-season/2026-27"/key
+            folder.mkdir(parents=True)
+            h,a=list(e.TEAMS)[:2]
+            ix=["nba:game:0022600001"]
+            pd.DataFrame([dict(season="2026-27",prediction_type="retrospective",home_team_id=h,away_team_id=a,
+                game_date=pd.Timestamp("2026-10-20"),home_score=110,away_score=100,home_win=1,margin=10,total=210,
+                **{k:.6 if k.endswith("home_win") else 5 if k.endswith("margin") else 215 for k in e.FORECAST_KEYS})],
+                index=ix).to_parquet(folder/"predictions.parquet")
+            pd.DataFrame({"home_history_games":[0]},index=ix).to_parquet(folder/"predictors.parquet")
+            (folder/"history.json").write_text("{}")
+            receipt=dict(context=context,run_id=key,prospective_predictions=0,deployment_approved=False,games=1,
+                first_date="2026-10-20",last_date="2026-10-20",coverage=dict(eligible=1,replayed=1,same_or_later_date_finals=0),
+                files={p.name:e.file_hash(p) for p in folder.iterdir()})
+            report=root/"results/local/phase5j_season_replay.json"
+            report.parent.mkdir()
+            (report.parent/"37_current_season_replay.json").write_text("not read")
+            def write():
+                (folder/"receipt.json").write_text(json.dumps(receipt))
+                report.write_text(json.dumps(receipt))
+            write()
+            found=e.current_replay(root,require_phase5j=True)
+            self.assertEqual(found["replay_coverage"]["eligible"],1)
+            self.assertEqual(found["replay_cutoff"],"2026-12-29")
+            self.assertEqual(found["replay_version"],version)
+            receipt["coverage"]["eligible"]=2
+            write()
+            with self.assertRaisesRegex(ValueError,"coverage"):
+                e.current_replay(root,require_phase5j=True)
+            receipt["coverage"]["eligible"]=1
+            write()
+            (model/"model.joblib").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError,"checksum"):
+                e.current_replay(root,require_phase5j=True)

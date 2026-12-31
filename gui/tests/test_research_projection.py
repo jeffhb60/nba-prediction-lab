@@ -49,6 +49,7 @@ class ResearchTests(unittest.TestCase):
             self.assertEqual(daily["scope"],"backtest")
             self.assertEqual(daily["records"][0]["probability"],.7)
             self.assertEqual(daily["records"][0]["margin"],5)
+            self.assertEqual(daily["records"][0]["predicted_total"],200)
             self.assertNotIn("predictors",daily["records"][0])
             self.assertIsNone(c.get("/api/v1/historical/daily?role=challenger").json()["records"][0]["margin"])
             self.assertEqual(c.get("/api/v1/historical/daily?team=ZZZ").json()["records"],[])

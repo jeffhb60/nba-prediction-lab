@@ -52,6 +52,11 @@ function value(n: number | null, format: string) {
 function delta(n: number | null, format: string) {
   return n === null ? "—" : (n > 0 ? "+" : "") + value(n, format);
 }
+function MetricSection({name,models,keys}:{name:string;models:PerformanceReport["models"];keys:string[]}){
+  return <><tr className="metric-group"><th colSpan={models.length+1}>{name}</th></tr>
+    {keys.map(key=>{const f=fields.find(v=>v.key===key)!;return <tr key={key}><th>{f.label}</th>
+      {models.map(m=><td key={m.model.version}>{value(m.metrics[f.key],f.format)}</td>)}</tr>;})}</>;
+}
 function ProspectivePage({
   snapshot,
   onAuthLost,
@@ -120,13 +125,13 @@ function ProspectivePage({
                     <p className="muted">
                       {m.model.family} · {m.metrics.n} scored records
                     </p>
-                    <div className="mini-stats">
+                    <div className="mini-stats diagnostic-kpis">
                       <div>
                         <small>Accuracy</small>
                         <b>{value(m.metrics.accuracy, "percent")}</b>
                       </div>
                       <div>
-                        <small>Brier</small>
+                        <small>Brier score</small>
                         <b>{value(m.metrics.brier, "decimal")}</b>
                       </div>
                       <div>
@@ -150,16 +155,11 @@ function ProspectivePage({
                       </tr>
                     </thead>
                     <tbody>
-                      {fields.map((f) => (
-                        <tr key={f.key}>
-                          <th>{f.label}</th>
-                          {data.models.map((m) => (
-                            <td key={m.model.version}>
-                              {value(m.metrics[f.key], f.format)}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
+                      {[
+                        {name:"Winner classification", keys:["n","accuracy","brier","log_loss","roc_auc","ece","mean_probability"]},
+                        {name:"Home margin", keys:["margin_mae","margin_rmse","margin_bias","margin_coverage_80"]},
+                        {name:"Total points", keys:["total_mae","total_rmse","total_bias","total_coverage_80"]},
+                      ].map(group=><MetricSection key={group.name} name={group.name} models={data.models} keys={group.keys}/>)}
                     </tbody>
                   </table>
                 </div>

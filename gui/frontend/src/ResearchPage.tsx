@@ -12,18 +12,16 @@ type Player = {id:string;name:string;minutes:number;points:number;rebounds:numbe
 type Side = {team:{abbreviation:string;name:string}; wins:number|null;losses:number|null;form:Record<string,number|null>;players?:Player[]};
 type Game = {id:string;date:string;home:Side;away:Side;home_score:number;away_score:number;holdout?:Record<string,number|null>;backtest?:Record<string,number|null>;replay?:Record<string,number|null>;predictors?:Record<string,number|null>};
 type Archive = {available:boolean;seasons:string[];season?:string;total:number;games:Game[];coverage?:Record<string,{missing:number;total:number}>;backtest_models?:Record<string,{name:string;run_id:string}>;replay_version?:string;replay_through?:string};
-export function useData<T>(path:string,onAuthLost:()=>void){
-  const [data,setData]=useState<T|null>(null),[error,setError]=useState("");
-  useEffect(()=>{let active=true;setData(null);setError("");if(!path)return;api<T>(path).then(d=>{if(active)setData(d)}).catch(e=>{
-    if(active){if(e instanceof ApiError && e.status===401)onAuthLost();else setError("Unable to load published evidence.");}
-  });return()=>{active=false}},[path,onAuthLost]);
-  return {data,error};
+export function useData<T>(path:string,onAuthLost:()=>void,revision?:unknown){
+  const [state,setState]=useState<{path:string;revision:unknown;data:T|null;error:string}|null>(null);
+  useEffect(()=>{let active=true;if(!path)return;api<T>(path).then(data=>{if(active)setState({path,revision,data,error:""})}).catch(e=>{
+    if(active){if(e instanceof ApiError && e.status===401)onAuthLost();else setState({path,revision,data:null,error:"Unable to load published evidence."});}
+  });return()=>{active=false}},[path,revision,onAuthLost]);
+  const current=path&&state?.path===path&&state.revision===revision?state:null;
+  return {data:current?.data??null,error:current?.error??""};
 }
 const label=(s:string)=>s.replaceAll("_"," ");
 const number=(n:number|null|undefined)=>n==null?"—":Number(n).toFixed(3);
-function Metrics({metrics}:{metrics:Record<string,number|null>}){
-  return <>{Object.entries(metrics).map(([k,v])=><span key={k} className="evidence-metric">{label(k)} <b>{number(v)}</b></span>)}</>;
-}
 export function ResearchEvidence({onAuthLost,registry=false}:{onAuthLost:()=>void;registry?:boolean}){
   const {data,error}=useData<Research>("/research",onAuthLost);
   const [scope,setScope]=useState("development"),[target,setTarget]=useState("home_win"),[query,setQuery]=useState("");
@@ -48,16 +46,22 @@ export function ResearchEvidence({onAuthLost,registry=false}:{onAuthLost:()=>voi
         <option value="home_win">Home win</option><option value="margin">Margin</option><option value="total">Total points</option>
       </select></label><label>Model search<input value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
       <p className="muted">{rows.length} matching records · Metrics belong to the selected evidence scope.</p>
-      {!rows.length?<Empty message="No matching published evidence."/>:rows.map(r=><details className="evidence-row" key={r.id}>
-        <summary><strong>{r.name}</strong> · {label(r.stage)} · {r.n||"—"} evaluations <Metrics metrics={r.metrics}/></summary>
-        <p className="muted">Run: {r.id}{r.parent&&" · Parent: "+r.parent}{r.created&&" · Created: "+r.created}</p>
-        {Object.keys(r.folds).length>0&&<div className="table-scroll"><table className="data-table"><thead><tr><th>Validation season</th><th>Games</th><th>Metrics</th></tr></thead>
-          <tbody>{Object.entries(r.folds).map(([s,v])=><tr key={s}><td>{s}</td><td>{v.n}</td><td><Metrics metrics={v.metrics}/></td></tr>)}</tbody></table></div>}
-        {r.training_seasons.length>0&&<p>Refit seasons: {r.training_seasons.join(", ")}</p>}
-        {r.features.length>0&&<details><summary>{r.features.length} registered predictors</summary><p style={{overflowWrap:"anywhere"}}>{r.features.join(", ")}</p></details>}
-        {registry&&r.estimator&&<pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{r.estimator}</pre>}
-        {registry&&r.model_sha256&&<p style={{overflowWrap:"anywhere"}}>Verified artifact SHA-256: {r.model_sha256}</p>}
-      </details>)}
+      {!rows.length?<Empty message="No matching published evidence."/>:
+      <div className="diagnostic-runs">{rows.map(r=><details className="evidence-row diagnostic-run" key={r.id}>
+        <summary>
+          <div className="diagnostic-run-name"><strong>{r.name}</strong><small>{label(r.stage)} · {r.n||"—"} evaluations</small></div>
+          <div className="diagnostic-run-metrics">{Object.entries(r.metrics).map(([k,v])=><div key={k}><small>{label(k)}</small><b>{k==="accuracy"&&v!=null?(100*v).toFixed(1)+"%":number(v)}</b></div>)}</div>
+        </summary>
+        <div className="diagnostic-run-details">
+          <p className="muted">Run: {r.id}{r.parent&&" · Parent: "+r.parent}{r.created&&" · Created: "+r.created}</p>
+          {Object.keys(r.folds).length>0&&<div className="table-scroll"><table className="data-table"><thead><tr><th>Validation season</th><th>Games</th>{[...new Set(Object.values(r.folds).flatMap(v=>Object.keys(v.metrics)))].map(k=><th key={k}>{label(k)}</th>)}</tr></thead>
+            <tbody>{Object.entries(r.folds).sort(([a],[b])=>b.localeCompare(a)).map(([season,v])=><tr key={season}><td>{season}</td><td>{v.n}</td>{[...new Set(Object.values(r.folds).flatMap(v=>Object.keys(v.metrics)))].map(k=><td key={k}>{number(v.metrics[k])}</td>)}</tr>)}</tbody></table></div>}
+          {r.training_seasons.length>0&&<p>Refit seasons: {r.training_seasons.join(", ")}</p>}
+          {r.features.length>0&&<details><summary>{r.features.length} registered predictors</summary><p style={{overflowWrap:"anywhere"}}>{r.features.join(", ")}</p></details>}
+          {registry&&r.estimator&&<pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{r.estimator}</pre>}
+          {registry&&r.model_sha256&&<p style={{overflowWrap:"anywhere"}}>Verified artifact SHA-256: {r.model_sha256}</p>}
+        </div>
+      </details>)}</div>}
     </section>
   </>;
 }

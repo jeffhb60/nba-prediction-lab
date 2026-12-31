@@ -172,6 +172,16 @@ test("live read-only projection displays candidate and separate timing evidence"
   await page.getByLabel("Team",{exact:true}).fill("ZZZ");
   await expect(page.getByText("No games match these filters.")).toBeVisible();
   await page.getByRole("link",{name:"Model performance"}).click();
+  await expect(page.getByText("2 / 2 eligible games replayed")).toBeVisible();
+  await expect(page.locator(".daily-kpis")).toContainText("50.0%");
+  await expect(page.locator(".trend-legend").getByText("7-day rolling",{exact:false})).toBeVisible();
+  await page.getByLabel("Team",{exact:true}).selectOption("CLE");
+  await expect(page.locator(".daily-kpis")).toContainText("100.0%");
+  await page.getByRole("button",{name:"Clear filters"}).click();
+  await page.getByLabel("Date",{exact:true}).fill("2026-12-28");
+  await expect(page.locator(".daily-kpis")).toContainText("0.0%");
+  await page.getByRole("button",{name:"Clear filters"}).click();
+  await page.getByLabel("Primary model").selectOption("recorded");
   await expect(page.locator(".daily-kpis")).toContainText("100.0%");
   await page.getByText("Day by day and individual games").click();
   await page.locator(".date-open").first().click();
@@ -190,7 +200,7 @@ test("live read-only projection displays candidate and separate timing evidence"
   await expect(page.getByText("Not deployed",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"Simulate promotion"})).toHaveCount(0);
   await page.getByRole("link",{name:"Historical games"}).click();
-  await expect(page.getByText("1 games · Actual scores are results, not forecasts.")).toBeVisible();
+  await expect(page.getByText("2 games · Actual scores are results, not forecasts.")).toBeVisible();
   await page.getByRole("combobox",{name:"Season",exact:true}).selectOption("2024-25");
   await page.getByText("2024-10-29 · Celtics 90 @ Hawks 100").click();
   await expect(page.getByText("Season record entering game")).toBeVisible();

@@ -328,13 +328,14 @@ function App() {
                       {snapshot.source === "live" && <p>Advance estimates use the latest observed form; accuracy may decline further out.</p>}
                     </div>
                   </div>
-                  <PredictionDaySummary snapshot={snapshot} day={until&&until!==day?"all":day || snapshot.data_date} openDay={d=>{setDay(d);setUntil("")}} onAuthLost={forget}/>
+                  <PredictionDaySummary snapshot={snapshot} ids={games.map(g=>g.id)} rangeLabel={until?day+" – "+until:day==="all"?"All dates":day==="next14"?"Next 14 days":day||snapshot.data_date} onAuthLost={forget}/>
                   <div className="filter-bar">
                     <Dates start={day.includes("-")?day:""} end={until} change={(a,b)=>{setDay(a||"all");setUntil(a?b:"")}}/>
                     <button className="secondary" onClick={()=>{setDay(snapshot.data_date);setUntil(datePlus(snapshot.data_date,98))}}>Next 14 weeks</button>
                     <label>
                       Status
                       <select
+                        aria-label="Status"
                         value={status}
                         onChange={(e) => setStatus(e.target.value)}
                       >

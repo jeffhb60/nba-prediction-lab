@@ -28,6 +28,19 @@ if __name__ == "__main__":
         game["date"]="2025-10-29"
         game["holdout"]=game.pop("backtest")
         export.publish(fixture.dest.parent/"season-2025-26.json",doc)
+        # Two replay dates, one matching the recorded game; deliberately distinct
+        # evidence and accuracy so accidental pooling is visible.
+        side=lambda t:dict(team=export.TEAMS[t],wins=0,losses=0,form={},players=[])
+        final=fixture.schedule[fixture.gid]
+        other=list(export.TEAMS)[2]
+        doc=dict(contract="historical-v1",season="2026-27",replay_version="fixture-primary",
+                 replay_through="2026-12-28",replay_cutoff="2026-12-29",
+                 replay_protocol="phase5j-prior-date-v1",replay_coverage=dict(eligible=2,replayed=2,same_or_later_date_finals=0),
+                 games=[dict(id=fixture.gid,date=final["game_date"],home=side(final["home_team_id"]),away=side(final["away_team_id"]),
+                             home_score=112,away_score=105,replay=dict(champion_home_win=.2,champion_margin=-3,champion_total=220)),
+                        dict(id="nba:game:0022600099",date="2026-12-20",home=side(other),away=side(final["away_team_id"]),
+                             home_score=110,away_score=100,replay=dict(champion_home_win=.7,champion_margin=5,champion_total=211))])
+        export.publish(fixture.dest.parent/"season-2026-27.json",doc)
     else:
         provider=UnavailableLiveProvider(day) if scenario=="live" else SyntheticProvider(day,scenario=scenario)
     with TemporaryDirectory() as directory:
