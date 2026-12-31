@@ -2,8 +2,8 @@
 
 Phase 7C does not approve public deployment, retrain automatically, or modify
 the original Phase 3 candidate, registry, holdout, reports, or existing quotes.
-The v0.5.0 unattended Windows scheduled execution acceptance gate remains
-pending; this change does not register tasks, run the scheduler or release.
+The v0.5.0 unattended Windows scheduled execution acceptance gate passed
+on December 31, 2026.
 
 ## Workflow
 
