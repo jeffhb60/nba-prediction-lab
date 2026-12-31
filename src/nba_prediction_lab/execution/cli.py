@@ -113,7 +113,9 @@ def main(argv=None):
     holdout.add_argument("action", choices=["preflight"])
     models = commands.add_parser("models")
     models.add_argument("action", choices=["verify"])
-    models.add_argument("--production-only", action="store_true")
+    scope = models.add_mutually_exclusive_group()
+    scope.add_argument("--production-only", action="store_true")
+    scope.add_argument("--phase4a", action="store_true", help="Verify separate Phase 4A study evidence")
     from nba_prediction_lab.execution import testing
     tests = commands.add_parser("tests")
     tests.add_argument("action", choices=["run"])
@@ -128,7 +130,7 @@ def main(argv=None):
     artifact_actions = artifacts.add_subparsers(dest="action", required=True)
     groups = ("data","registry","baseline","baselines","experiments","advanced_models","tuning",
               "ensemble","selection","exploration","features","holdout","production","monitoring","legacy",
-              "reproducibility")
+              "reproducibility","phase4a")
     for action in ("list","archive","clean"):
         item = artifact_actions.add_parser(action)
         scope = item.add_mutually_exclusive_group(required=action=="clean")
@@ -196,6 +198,10 @@ def main(argv=None):
             from nba_prediction_lab.reproducibility.rebuild import reproduce as compare
             return 0 if compare(ROOT,run_id=args.run_id)["status"]=="PASS" else 1
         if args.command == "models":
+            if args.phase4a:
+                from nba_prediction_lab.research.advanced_review import verify
+                verify(ROOT)
+                return 0
             from nba_prediction_lab.execution.verification import verify_models
             verify_models(ROOT, production_only=args.production_only)
             return 0

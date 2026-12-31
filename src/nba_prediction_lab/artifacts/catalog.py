@@ -70,6 +70,8 @@ def inventory(root):
         ("data/integrity-v1", "data/raw/integrity-v1", "data", "frozen"),
         ("data/development-v1", "data/derived/development-v1", "data", "frozen"),
         ("data/integrity-report.json", "data/frozen/integrity-report.json", "data", "frozen"),
+        ("data/phase4a-v1", "data/derived/phase4a-v1", "phase4a", "frozen"),
+        ("artifacts/phase4a-v1", "artifacts/phase4a-v1", "phase4a", "historical"),
         ("data/holdout-v1", "data/frozen/holdout-v1", "holdout", "protected"),
         ("data/live-v1", "data/frozen/live-v1", "monitoring", "protected"),
         ("data/current-season-v1", "data/frozen/current-season-v1", "monitoring", "protected"),
@@ -111,7 +113,7 @@ def inventory(root):
             path = location.as_posix()
             if safe(root, path).is_file():
                 result.append(Item(path, path, n.group,
-                                   "protected" if n.holdout or n.number >= 32 else "disposable", level))
+                                   "protected" if n.holdout or 32 <= n.number <= 39 else "disposable", level))
     unique = {item.path: item for item in result}
     return tuple(sorted(unique.values(), key=lambda i: i.path))
 
@@ -131,11 +133,16 @@ def restore_allowed(path):
         return True
     if len(parts) == 4 and parts[:2] == ("artifacts", "runs") and re.fullmatch("[0-9a-f]{32}", parts[2]):
         return parts[3] in ("run.json", "model.joblib", "validation.parquet")
-    if path in {receipt_path(n).as_posix() for n in REGISTRY.values() if not n.holdout and n.number < 32} | {
-            rendered_path(n).as_posix() for n in REGISTRY.values() if not n.holdout and n.number < 32}:
+    if path in {receipt_path(n).as_posix() for n in REGISTRY.values() if not n.holdout and (n.number < 32 or n.group == "phase4a")} | {
+            rendered_path(n).as_posix() for n in REGISTRY.values() if not n.holdout and (n.number < 32 or n.group == "phase4a")}:
         return True
-    if path in {p for n in REGISTRY.values() if not n.holdout and n.number < 32 for p in n.outputs if re.fullmatch(
+    if path in {p for n in REGISTRY.values() if not n.holdout and (n.number < 32 or n.group == "phase4a") for p in n.outputs if re.fullmatch(
             r"results/local/\d\d_[^/]+\.(json|parquet)", p)}:
+        return True
+    if len(parts) == 5 and parts[:3] == ("artifacts", "phase4a-v1", "components"):
+        return bool(re.fullmatch(r"[a-z0-9-]+--(?:full|without-team|without-player|without-matchup|full-recent)", parts[3])) and parts[4] in ("run.json", "model.joblib", "validation.parquet")
+    if path in ("artifacts/phase4a-v1/experiments.json", "artifacts/phase4a-v1/review/review.json",
+                "artifacts/phase4a-v1/review/calibrators.joblib", "artifacts/phase4a-v1/review/predictions.parquet"):
         return True
     return (all(not part.startswith(".") and not any(x in part.lower() for x in ("secret", "credential", "token")) for part in parts)
             and PurePosixPath(path).suffix in (".json", ".parquet", ".png", ".csv", ".db", ".sqlite", ".sqlite3")

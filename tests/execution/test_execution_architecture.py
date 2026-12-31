@@ -17,13 +17,13 @@ from nba_prediction_lab.shared.paths import ROOT, find_root
 class RunnerTests(unittest.TestCase):
     def test_catalog_and_selectors(self):
         validate_registry()
-        self.assertEqual(len(REGISTRY), 40)
+        self.assertEqual(len(REGISTRY), 43)
         self.assertEqual([n.number for n in select("1-5,12,35-39")],
                          [1, 2, 3, 4, 5, 12, 35, 36, 37, 38, 39])
         self.assertEqual([n.number for n in select("35,37,39,35")], [35, 37, 39])
         self.assertEqual([n.number for n in select(group="holdout")], [32, 33, 34])
-        self.assertEqual(len(select(all_notebooks=True)), 40)
-        for invalid in ("", "3-1", "40", "1,,2", "../1", "1-2-3"):
+        self.assertEqual(len(select(all_notebooks=True)), 43)
+        for invalid in ("", "3-1", "43", "1,,2", "../1", "1-2-3"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 select(invalid)
         with self.assertRaises(ValueError):
